@@ -29,3 +29,10 @@ regla común para redes que fallan, exactitud equilibrada (azar 25 %) y falsas a
 - E1. ¿Las ventanas largas (V2 frente a V0) suben las redes del bucle más de 10 puntos?
 - E2. ¿La geometría alternativa (V1 frente a V0) cambia el resultado más de 5 puntos?
 - E3. ¿Cambia el orden entre lo escrito por el LLM y el gradiente en alguna variante?
+
+## Desviación (registrada tras la prueba rápida y antes de la ejecución completa)
+La prueba rápida (1 sorteo, 1 semilla, 8 s) falló en V2: con k = redondeo(1800/r), 1200 rpm pasa a 2400 rpm, y a esa
+velocidad la cabeza por gradiente (hand_ft) no encuentra los armónicos de avería dentro de su espectro. Cambio: **k = parte
+entera de 1800/r** (300 -> 6; 450 -> 4; 600 -> 3; 750 y 900 -> 2; 1200 -> 1). Así ninguna velocidad pasa de 1800 rpm,
+dentro del rango de CWRU, y 1200 rpm se queda con ventanas de 0,5 s (10 vueltas). En la prueba rápida, V0 y V1 dieron
+37,4 / 36,3 (bucle), 34,9 / 33,9 (hand_ft), 23,6 / 23,6 (CNN) y 32,7 / 31,0 (v1), del mismo orden que el exp. 06.

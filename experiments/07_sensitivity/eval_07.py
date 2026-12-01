@@ -11,6 +11,7 @@ from common import dataset, feedback_idx                             # noqa: E40
 torch.set_num_threads(int(os.environ.get("T2W_THREADS", "4")))
 GEOMS = {"neu_6_40": (13, 6.0 / 25.4, 40.0 / 25.4), "fag_7.5_38.5": (13, 7.5 / 25.4, 38.5 / 25.4)}
 FS = 20000; WIN = 24000
+QUICK = os.environ.get("T2W_QUICK") == "1"          # prueba rápida: 1 sorteo, 1 semilla, 8-16 s
 
 
 def load_raw(max_s=40):
@@ -29,7 +30,7 @@ def load_raw(max_s=40):
 def windows_for(recs, long_windows, max_s):
     X, y, rpm, cond = [], [], [], []
     for r in recs:
-        k = max(1, round(1800 / r["rpm"])) if long_windows else 1
+        k = max(1, 1800 // r["rpm"]) if long_windows else 1
         fs_t = 48000 // k; g = gcd(fs_t, FS)
         s = resample_poly(r["sig"][: max_s * FS], fs_t // g, FS // g).astype(np.float32)
         for i in range(len(s) // WIN):
@@ -74,22 +75,26 @@ def evaluate(X, y, rpm, cond, base, geom, grad, loops):
 
 
 def main():
+    if QUICK: E.DRAWS = [1]
     Xc, yc, rc, _, _ = dataset(); grad = {}
     for k in E.DRAWS:                                                 # mismos modelos que en el exp. 06 (semillas fijas)
         tr = feedback_idx(k); Zc = E.spectra(Xc[tr]).astype(np.float32); idx = np.arange(len(tr)); g = {"hand_ft": [], "cnn": []}
-        for s in range(5):
+        for s in range(1 if QUICK else 5):
             np.random.seed(s); g["hand_ft"].append(E.PV.train_head(Zc, yc[tr], rc[tr], idx, True, s))
             np.random.seed(s); g["cnn"].append(E.PV.train_cnn(Xc, yc, tr, s))
         grad[k] = g; print("gradiente sorteo", k, flush=True)
     loops = {k: E.H.final_net_path(k) for k in E.DRAWS}
-    recs = load_raw(40); out = {}
+    recs = load_raw(16 if QUICK else 40); out = {}
+    only = os.environ.get("T2W_VARIANTS")
     for vname, long_w, gname, max_s in [("V0", False, "neu_6_40", 20), ("V1", False, "fag_7.5_38.5", 20),
                                         ("V2", True, "neu_6_40", 40), ("V3", True, "fag_7.5_38.5", 40)]:
+        if only and vname not in only.split(","): continue
+        if QUICK: max_s = max_s // 2.5 if max_s == 40 else 8; max_s = int(max_s)
         X, y, rpm, cond, base = windows_for(recs, long_w, max_s)
         out[vname] = evaluate(X, y, rpm, cond, base, GEOMS[gname], grad, loops)
         out[vname]["config"] = {"long_windows": long_w, "geometry": gname, "max_s": max_s}
         print(vname, json.dumps(out[vname]["summary"]), flush=True)
-        del X; json.dump({"variants": out, "failures": E.FAILS}, open(os.path.join(HERE, "results.json"), "w"), indent=1)
+        del X; json.dump({"variants": out, "failures": E.FAILS}, open(os.path.join(HERE, "results_quick.json" if QUICK else "results.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
