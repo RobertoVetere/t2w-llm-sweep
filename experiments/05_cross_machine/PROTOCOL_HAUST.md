@@ -39,3 +39,9 @@ Ninguna red se modifica después del piloto: se evalúan v1 e iter3 tal como que
 - H2: supera al azar (25 %) por más de 10 puntos.
 - Se informa también: acierto por clase, falsas alarmas, resultado por carga y por tamaño de defecto.
 - Una sola evaluación (`eval_haust.py`, congelado en este mismo commit). Se publica salga lo que salga.
+
+## Desviación (antes de ejecutar la evaluación)
+Al descargar los datos, el formato resultó distinto del previsto: los CSV van separados por `;` con las columnas
+`time;side1;env1;`. `env1` es una envolvente calculada por el instrumento, no la señal, así que la regla
+"usar la última columna" no aplica. Se usa `side1`, la señal de velocidad del vibrómetro, que es lo que la regla
+pretendía. Decisión tomada viendo solo la cabecera y el formato del fichero, sin ningún resultado.

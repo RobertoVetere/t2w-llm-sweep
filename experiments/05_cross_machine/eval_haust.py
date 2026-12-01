@@ -12,9 +12,9 @@ def load_haust():
     X, y, load, size, base = [], [], [], [], []
     for f in sorted(glob.glob(f"{HAUST}/*.csv")):
         b = os.path.basename(f)[:-4]; ld, st = b.split("-")
-        a = np.genfromtxt(f, delimiter=",")
-        v = a[:, -1] if a.ndim == 2 else a
-        v = v[np.isfinite(v)]; v = v - v.mean()
+        # Desviación documentada en PROTOCOL_HAUST.md: CSV con ';' y columnas time;side1;env1 -> se usa side1 (la señal).
+        v = np.loadtxt(f, delimiter=";", skiprows=1, usecols=1)
+        v = v - v.mean()
         acc = (np.diff(v, prepend=v[0]) * FS).astype(np.float32)
         n = len(acc) // WIN; c = CODE[st[0]]; sz = 0 if c == 0 else int(st[1:])
         for i in range(n):
