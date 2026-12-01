@@ -74,12 +74,14 @@ def main():
         PV.set_geometry(*geom)
         te = ~T["base"]
         X, y, rpm, cond = T["X"], T["y"], T["rpm"], T["cond"]
-        Xs = X.copy()
+        scale = np.ones(len(y), np.float32)
         if T["base"].any():
             for c in np.unique(cond):
                 Ab = float(np.median(level_A(X[(cond == c) & T["base"]])))
-                Xs[cond == c] *= A_HEALTHY_CWRU / Ab
-        X, Xs, y, rpm = X[te], Xs[te], y[te], rpm[te]
+                scale[cond == c] = A_HEALTHY_CWRU / Ab
+        X = X[te]; del T["X"]
+        Xs = X * scale[te][:, None]
+        y, rpm = y[te], rpm[te]
         has_base = bool(T["base"].any())
         R = {"n": int(len(y)), "per_class_n": np.bincount(y, minlength=4).tolist(), "geometry": list(geom),
              "v1": metrics(y, predict_net(handnet.HandNet, X, rpm)), "draws": {}}
