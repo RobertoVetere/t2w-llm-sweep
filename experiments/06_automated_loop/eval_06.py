@@ -21,10 +21,19 @@ CWRU_GEOM = (handnet.NB, handnet.DBALL, handnet.DPITCH)
 A_HEALTHY_CWRU = 0.0466
 
 
+BATCH = 256                                                           # por lotes, para no agotar la memoria
+
+
 def level_A(X):
+    net = it3.Iter3(1750, a0=0.0, k=1.0); out = []
     with torch.no_grad():
-        A, _ = it3.Iter3(1750, a0=0.0, k=1.0).features(torch.tensor(X[:, None]))
-    return A.numpy()
+        for i in range(0, len(X), BATCH):
+            out.append(net.features(torch.tensor(X[i:i + BATCH][:, None]))[0].numpy())
+    return np.concatenate(out)
+
+
+def spectra(X):
+    return np.concatenate([PV.spectra(X[i:i + BATCH]) for i in range(0, len(X), BATCH)])
 
 
 def metrics(y, p):
@@ -35,7 +44,12 @@ def metrics(y, p):
 
 
 def predict_net(make, X, rpm):
-    return H.run(make, X, rpm)[0]
+    p = np.zeros(len(X), int)
+    for r in np.unique(rpm):
+        m = np.where(rpm == r)[0]
+        for i in range(0, len(m), BATCH):
+            ii = m[i:i + BATCH]; p[ii] = H.run(make, X[ii], rpm[ii])[0]
+    return p
 
 
 def main():
@@ -46,7 +60,7 @@ def main():
     # entrenamiento por gradiente (geometría CWRU) para cada sorteo
     grad = {}
     for k in DRAWS:
-        tr = feedback_idx(k); Zc = PV.spectra(Xc[tr]).astype(np.float32); idx = np.arange(len(tr))
+        tr = feedback_idx(k); Zc = spectra(Xc[tr]).astype(np.float32); idx = np.arange(len(tr))
         g = {"hand_ft": [], "residual_only": [], "cnn": []}
         for s in range(5):
             np.random.seed(s); g["hand_ft"].append(PV.train_head(Zc, yc[tr], rc[tr], idx, True, s))
@@ -69,7 +83,7 @@ def main():
         has_base = bool(T["base"].any())
         R = {"n": int(len(y)), "per_class_n": np.bincount(y, minlength=4).tolist(), "geometry": list(geom),
              "v1": metrics(y, predict_net(handnet.HandNet, X, rpm)), "draws": {}}
-        Z = PV.spectra(X).astype(np.float32)
+        Z = spectra(X).astype(np.float32)
         for k in DRAWS:
             D = {}
             if loops[k]:
@@ -113,6 +127,7 @@ def main():
             R["H1"] = S["loop_baseline"][0] > grads[S["best_gradient"]]
             R["H3"] = S["v1"][0] > grads[S["best_gradient"]]
         out["targets"][tname] = R
+        del T, X, Xs, Z
         print(tname, json.dumps({k: v for k, v in S.items()}), {h: R.get(h) for h in ("H1", "H2", "H3") if h in R}, flush=True)
         json.dump(out, open(os.path.join(HERE, "results.json"), "w"), indent=1)
     PV.set_geometry(*CWRU_GEOM)
