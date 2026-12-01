@@ -1,0 +1,27 @@
+{
+  "upload_type": "software",
+  "title": "Text-to-Weights (t2w): an LLM installs a missing fault detector in a deployed network from 20 cases, without gradients",
+  "creators": [
+    {
+      "name": "Vetere, Roberto"
+    }
+  ],
+  "description": "<p>Code, pre-registered protocols, frozen weights (SHA-256) and results of experiments in which a frontier LLM (Claude Opus 5.5) writes and edits neural-network weights directly, with no gradient descent, optimizers or automated search. On CWRU bearing vibration data, a deployed network that detects 0% of ball faults is edited by the LLM from 20 labelled cases in three reasoning iterations and reaches 85.5% balanced accuracy on a clean, never-inspected test set (different recordings, different acquisition rate, unseen fault size), matching gradient fine-tuning on the same 20 cases.</p><p>Code and results first made public on GitHub on 5 November 2026 (repository created 2026-11-05T18:32:35Z; results commit c9e8b6a).</p><p>Networks, edits and analysis were written by Claude Opus 5.5 (Anthropic) in research sessions directed by the author.</p>",
+  "license": "MIT",
+  "keywords": [
+    "weight-space programming",
+    "fault diagnosis",
+    "bearings",
+    "CWRU",
+    "few-shot learning",
+    "gradient-free learning",
+    "large language models"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/RobertoVetere/t2w-llm-sweep",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
