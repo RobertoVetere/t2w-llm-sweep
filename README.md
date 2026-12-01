@@ -1,5 +1,7 @@
 # Text-to-Weights (t2w)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24713965.svg)](https://doi.org/10.5281/zenodo.24713965)
+
 ### Un LLM enseña a una red neuronal desplegada algo que no sabía hacer, con 20 ejemplos y sin entrenarla
 
 > **English summary.** We test whether a frontier LLM (Claude Opus 5.5) can replace gradient-based training by *writing and editing neural-network weights directly*. On real industrial vibration data (CWRU bearings), a deployed network that detects **0 %** of ball faults is given **20 labelled cases**. The LLM reads failure reports, analyses the cases and rewrites the weights in three reasoning iterations, with **no gradients, optimizers or automated search**. On a clean, never-inspected test set (different recordings, different acquisition rate, unseen fault size), the edited network reaches **85.5 %** balanced accuracy, **matching gradient fine-tuning on the same 20 cases (85.5 %)** and beating a CNN (62.8 %) and a linear probe (69.4 %) trained on them, with zero false alarms. Every step was pre-registered by git commit before evaluation.
@@ -82,6 +84,20 @@ experiments/
 docs/                       trabajo relacionado, resultados de la batería, figuras
 scripts/get_data.sh         descarga de datos
 ```
+
+## Citar
+
+```bibtex
+@software{t2w2026,
+  title  = {Text-to-Weights (t2w): an LLM installs a missing fault detector in a deployed network from 20 cases, without gradients},
+  author = {Vetere, Roberto},
+  year   = {2026},
+  doi    = {10.5281/zenodo.24713965},
+  url    = {https://github.com/RobertoVetere/t2w-llm-sweep}
+}
+```
+
+Código y resultados públicos en GitHub desde el 5 de noviembre de 2026; archivado en Zenodo el 1 de diciembre de 2026.
 
 ---
 Proyecto de Roberto Vetere. Redes, ediciones y análisis escritos por Claude Opus 5.5 (Anthropic) en sesiones de investigación guiadas.
