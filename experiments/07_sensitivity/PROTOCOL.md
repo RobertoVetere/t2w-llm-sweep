@@ -18,7 +18,7 @@ Ninguna red se modifica. Se piden además a los autores de WUST los diámetros e
 - **V0**: como el exp. 06 (rodillo 6 mm, primitivo 40 mm; ventanas de 0,5 s; primeros 20 s). Debe reproducir el exp. 06.
 - **V1**: geometría FAG NJ205ECP (13 rodillos, 7,5 mm, primitivo 38,5 mm); ventanas de 0,5 s; primeros 20 s.
 - **V2**: geometría de V0 con **ventanas largas por cambio de escala temporal**: para cada velocidad r se toma
-  k = max(1, redondeo(1800 / r)) (300 rpm -> 6; 450 -> 4; 600 -> 3; 750, 900 y 1200 -> 2). La señal se remuestrea a
+  k = max(1, redondeo(1800 / r)) [ver desviaciones al final: regla final k = parte entera de 1500/r]. La señal se remuestrea a
   48 000 / k Hz, se cortan ventanas de 24 000 muestras (k × 0,5 s) y se pasan a las redes con velocidad r × k. Las
   frecuencias de avería en órdenes del eje no cambian; las resonancias aparecen k veces más arriba. Primeros 40 s.
 - **V3**: geometría de V1 con las ventanas largas de V2.
@@ -36,3 +36,9 @@ velocidad la cabeza por gradiente (hand_ft) no encuentra los armónicos de aver�
 entera de 1800/r** (300 -> 6; 450 -> 4; 600 -> 3; 750 y 900 -> 2; 1200 -> 1). Así ninguna velocidad pasa de 1800 rpm,
 dentro del rango de CWRU, y 1200 rpm se queda con ventanas de 0,5 s (10 vueltas). En la prueba rápida, V0 y V1 dieron
 37,4 / 36,3 (bucle), 34,9 / 33,9 (hand_ft), 23,6 / 23,6 (CNN) y 32,7 / 31,0 (v1), del mismo orden que el exp. 06.
+
+## Segunda desviación (prueba rápida, antes de la ejecución completa)
+Con k = parte entera de 1800/r la prueba volvió a fallar: la rejilla de frecuencias de HandNet llega a 600 Hz, y a 1800 rpm el
+tercer armónico de BPFI de un rodamiento de 13 rodillos (673 Hz) queda fuera. Regla final: **k = parte entera de 1500/r**
+(300 -> 5, ventanas de 2,5 s; 450 -> 3, 1,5 s; 600 y 750 -> 2, 1 s; 900 y 1200 -> 1, 0,5 s). Se comprobó antes de ejecutar
+que todas las velocidades resultantes caben en la rejilla con las dos geometrías.

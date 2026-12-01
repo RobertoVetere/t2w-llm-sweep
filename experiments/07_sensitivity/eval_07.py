@@ -30,7 +30,7 @@ def load_raw(max_s=40):
 def windows_for(recs, long_windows, max_s):
     X, y, rpm, cond = [], [], [], []
     for r in recs:
-        k = max(1, 1800 // r["rpm"]) if long_windows else 1
+        k = max(1, 1500 // r["rpm"]) if long_windows else 1
         fs_t = 48000 // k; g = gcd(fs_t, FS)
         s = resample_poly(r["sig"][: max_s * FS], fs_t // g, FS // g).astype(np.float32)
         for i in range(len(s) // WIN):
