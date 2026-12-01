@@ -28,7 +28,7 @@ El comprobador rechaza el fichero si contiene: `backward(`, `torch.optim`, `.fit
 `curve_fit`, `sklearn`, `autograd`, `requires_grad=True`, `polyfit`, `np.load`, `torch.load`, `open(`, `cases.npz`, `pickle`.
 La red debe tomar las frecuencias de avería de `t2w_base.fault_orders()`, para que la geometría se pueda cambiar.
 
-## Evaluación (una sola vez, al final, con `evaluate.py`)
+## Evaluación (una sola vez, al final, con `evaluate.py`, renombrado a `eval_06.py` por un choque de nombres con el exp. 01, sin cambios de lógica)
 Para cada sorteo: la red final del bucle, v1, y los tres métodos por gradiente entrenados con los mismos 20 casos
 (red escrita + ajuste, corrección lineal, CNN; 5 semillas, semillas fijas de torch y numpy).
 
