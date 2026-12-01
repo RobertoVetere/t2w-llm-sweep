@@ -58,9 +58,9 @@ Reglas comunes de las máquinas nuevas (T3, T4):
 - H3. En T2, T3 y T4: v1 (sin datos) supera a la media del mejor método por gradiente.
 Se publica todo, salga lo que salga.
 
-## Desviación (antes de evaluar T4)
-La primera ejecución completa de `eval_06.py` evaluó T1-T3 y falló al construir v1 en T4: con la geometría del N205EM,
-a 300, 450 y 600 rpm la frecuencia de la jaula cae por debajo de 5 Hz, el límite inferior de la rejilla de envolvente de
-las redes, y la red no puede representarla. Regla añadida, igual para todas las máquinas: se evalúan solo las velocidades
-en las que todas las frecuencias de las plantillas de v1 caen dentro de la rejilla (5-600 Hz). En T1-T3 no excluye nada;
-en T4 deja 750, 900 y 1200 rpm. No se ha visto ningún resultado de T4. Se repite la evaluación completa.
+## Incidencia (antes de evaluar T4)
+La primera ejecución completa de `eval_06.py` evaluó T1-T3 y falló en T4. Primero lo atribuimos a velocidades fuera de la
+rejilla de frecuencias de las redes y añadimos una regla de exclusión (commit `6e15c3c`), pero esa regla no excluía nada:
+el fallo estaba en el propio script, que medía el nivel de la línea base construyendo la red a 1750 rpm con la geometría
+de la máquina nueva. Se retira la regla y se corrige la medida (el nivel A no depende de la geometría ni de la velocidad).
+No se ha visto ningún resultado de T4. Se repite la evaluación completa.

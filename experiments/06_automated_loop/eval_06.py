@@ -25,7 +25,11 @@ BATCH = 256                                                           # por lote
 
 
 def level_A(X):
+    """Nivel A (media de |x| bajo 5,5 kHz): no depende de la geometría ni de la velocidad. Se mide siempre con la red
+    construida con la geometría de CWRU, para que la construcción no falle con otras geometrías."""
+    cur = (handnet.NB, handnet.DBALL, handnet.DPITCH); PV.set_geometry(*CWRU_GEOM)
     net = it3.Iter3(1750, a0=0.0, k=1.0); out = []
+    PV.set_geometry(*cur)
     with torch.no_grad():
         for i in range(0, len(X), BATCH):
             out.append(net.features(torch.tensor(X[i:i + BATCH][:, None]))[0].numpy())
