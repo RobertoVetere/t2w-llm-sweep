@@ -37,7 +37,10 @@ def level_A(X):
 
 
 def spectra(X):
-    return np.concatenate([PV.spectra(X[i:i + BATCH]) for i in range(0, len(X), BATCH)])
+    """El frente de v1 (filtros, Fourier, normalización) no depende de la geometría: se construye con la de CWRU."""
+    cur = (handnet.NB, handnet.DBALL, handnet.DPITCH); PV.set_geometry(*CWRU_GEOM)
+    out = np.concatenate([PV.spectra(X[i:i + BATCH]) for i in range(0, len(X), BATCH)])
+    PV.set_geometry(*cur); return out
 
 
 def metrics(y, p):
