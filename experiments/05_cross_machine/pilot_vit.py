@@ -27,7 +27,7 @@ from final_eval import train_head, train_cnn
 from ft_experiment import spectra
 torch.set_num_threads(2)
 
-VIT = os.environ.get("VIT_DIR", "/home/claude/dl/vit")
+VIT = os.environ.get("VIT_DIR", os.path.join(HERE, "..", "..", "data", "VIT-SpectraQuest"))
 CODE = {"HB": 0, "IRF": 1, "BF": 2, "ORF": 3}
 WIN = handnet.WIN
 

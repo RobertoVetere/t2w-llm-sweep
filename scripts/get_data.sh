@@ -22,4 +22,18 @@ fi
 # 3) Free Spoken Digit Dataset
 [ -d free-spoken-digit-dataset ] || git clone --depth 1 https://github.com/Jakobovski/free-spoken-digit-dataset.git
 
+# 4) Experimento 05: VIT SpectraQuest (Zenodo 20483719, piloto) y HAUST-LDV (Mendeley 3d5kcz83ny, prueba limpia)
+mkdir -p VIT-SpectraQuest HAUST-LDV
+python3 - <<'PY'
+import json, urllib.request, os
+z = json.load(urllib.request.urlopen("https://zenodo.org/api/records/20483719"))
+for f in z["files"]:
+    if f["key"].endswith("_0gms.mat") and f["key"].split("_")[0] in ("HB", "IRF", "ORF", "BF") and not os.path.exists("VIT-SpectraQuest/" + f["key"]):
+        urllib.request.urlretrieve(f["links"]["self"], "VIT-SpectraQuest/" + f["key"])
+m = json.load(urllib.request.urlopen("https://data.mendeley.com/public-api/datasets/3d5kcz83ny"))
+for f in m["files"]:
+    if not os.path.exists("HAUST-LDV/" + f["filename"]):
+        urllib.request.urlretrieve(f["content_details"]["download_url"], "HAUST-LDV/" + f["filename"])
+PY
+
 echo "Datos en $DATA"
