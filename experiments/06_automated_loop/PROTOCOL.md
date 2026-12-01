@@ -64,3 +64,10 @@ rejilla de frecuencias de las redes y añadimos una regla de exclusión (commit 
 el fallo estaba en el propio script, que medía el nivel de la línea base construyendo la red a 1750 rpm con la geometría
 de la máquina nueva. Se retira la regla y se corrige la medida (el nivel A no depende de la geometría ni de la velocidad).
 No se ha visto ningún resultado de T4. Se repite la evaluación completa.
+
+## Regla añadida antes de evaluar T4: redes que fallan
+Una comprobación sin datos (construcción y ruido sintético) mostró que la red final del sorteo 4 da logits no finitos con
+la geometría de HS Aalen (T3, ya evaluada en la ejecución cortada) y que la del sorteo 1 no se construye a 300 y 450 rpm
+con la geometría de WUST (T4, sin evaluar). Regla común para todas las máquinas: si una red no se construye a una
+velocidad o da logits no finitos, se cuenta como que no da alarma (predice "sana"). Se registran los fallos en
+`results.json` (`failures`). En T3 esto puede cambiar las cifras del sorteo 4 respecto a la ejecución cortada; se dan ambas.

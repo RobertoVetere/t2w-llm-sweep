@@ -47,12 +47,24 @@ def metrics(y, p):
             "false_alarm_rate": float(np.mean(p[y == 0] > 0)) if (y == 0).any() else None}
 
 
-def predict_net(make, X, rpm):
+FAILS = []                                                            # (red, velocidad, motivo, ventanas)
+
+
+def predict_net(make, X, rpm, tag=""):
+    """Regla común (ver PROTOCOL.md): si la red no se puede construir a una velocidad, o da logits no finitos en una
+    ventana, se cuenta como que no da alarma (predice 'sana'), como un sistema desplegado que falla."""
     p = np.zeros(len(X), int)
     for r in np.unique(rpm):
         m = np.where(rpm == r)[0]
+        try:
+            make(int(r))
+        except Exception as e:                                       # noqa: BLE001
+            FAILS.append((tag, int(r), "no se construye: " + repr(e)[:80], int(len(m)))); continue
         for i in range(0, len(m), BATCH):
-            ii = m[i:i + BATCH]; p[ii] = H.run(make, X[ii], rpm[ii])[0]
+            ii = m[i:i + BATCH]; _, lg = H.run(make, X[ii], rpm[ii])
+            bad = ~np.isfinite(lg).all(1)
+            q = lg.argmax(1); q[bad] = 0; p[ii] = q
+            if bad.any(): FAILS.append((tag, int(r), "logits no finitos", int(bad.sum())))
     return p
 
 
@@ -88,15 +100,15 @@ def main():
         y, rpm = y[te], rpm[te]
         has_base = bool(T["base"].any())
         R = {"n": int(len(y)), "per_class_n": np.bincount(y, minlength=4).tolist(), "geometry": list(geom),
-             "v1": metrics(y, predict_net(handnet.HandNet, X, rpm)), "draws": {}}
+             "v1": metrics(y, predict_net(handnet.HandNet, X, rpm, f"{tname}/v1")), "draws": {}}
         Z = spectra(X).astype(np.float32)
         for k in DRAWS:
             D = {}
             if loops[k]:
                 Net = H.load_net(loops[k])
-                D["loop"] = metrics(y, predict_net(Net, X, rpm))
+                D["loop"] = metrics(y, predict_net(Net, X, rpm, f"{tname}/draw{k}"))
                 if has_base:
-                    D["loop_baseline"] = metrics(y, predict_net(Net, Xs, rpm))
+                    D["loop_baseline"] = metrics(y, predict_net(Net, Xs, rpm, f"{tname}/draw{k}/baseline"))
             for nm in ("hand_ft", "residual_only"):
                 D[nm] = []
                 for h in grad[k][nm]:
@@ -133,6 +145,7 @@ def main():
             R["H1"] = S["loop_baseline"][0] > grads[S["best_gradient"]]
             R["H3"] = S["v1"][0] > grads[S["best_gradient"]]
         out["targets"][tname] = R
+        out["failures"] = FAILS
         del T, X, Xs, Z
         print(tname, json.dumps({k: v for k, v in S.items()}), {h: R.get(h) for h in ("H1", "H2", "H3") if h in R}, flush=True)
         json.dump(out, open(os.path.join(HERE, "results.json"), "w"), indent=1)
