@@ -22,7 +22,7 @@ fi
 # 3) Free Spoken Digit Dataset
 [ -d free-spoken-digit-dataset ] || git clone --depth 1 https://github.com/Jakobovski/free-spoken-digit-dataset.git
 
-# 4) Experimento 05: VIT SpectraQuest (Zenodo 20483719, piloto) y HAUST-LDV (Mendeley 3d5kcz83ny, prueba limpia)
+# 4) Experimentos 05 y 06: VIT SpectraQuest (Zenodo 20483719, piloto) y HAUST-LDV (Mendeley 3d5kcz83ny, prueba limpia)
 mkdir -p VIT-SpectraQuest HAUST-LDV
 python3 - <<'PY'
 import json, urllib.request, os
@@ -34,6 +34,17 @@ m = json.load(urllib.request.urlopen("https://data.mendeley.com/public-api/datas
 for f in m["files"]:
     if not os.path.exists("HAUST-LDV/" + f["filename"]):
         urllib.request.urlretrieve(f["content_details"]["download_url"], "HAUST-LDV/" + f["filename"])
+for d in [("jr979k6j4k", "AALEN"), ("h7mwygbj5c", "CRB")]:
+    m = json.load(urllib.request.urlopen(f"https://data.mendeley.com/public-api/datasets/{d[0]}"))
+    os.makedirs(d[1], exist_ok=True)
+    for f in m["files"]:
+        out = d[1] + "/" + ("data.zip" if d[1] == "CRB" else f["filename"])
+        if not os.path.exists(out):
+            urllib.request.urlretrieve(f["content_details"]["download_url"], out)
 PY
+# HS Aalen: reconstruir el archivo de 51,2 kHz (dividido en tres partes dentro de 6314.zip)
+if [ ! -f AALEN/6314_51k.zip ]; then
+  (cd AALEN && unzip -o -q 6314.zip "Type-6314/51,2kHz.zip.*" && cat "Type-6314/51,2kHz.zip.001" "Type-6314/51,2kHz.zip.002" "Type-6314/51,2kHz.zip.003" > 6314_51k.zip && rm -rf Type-6314)
+fi
 
 echo "Datos en $DATA"

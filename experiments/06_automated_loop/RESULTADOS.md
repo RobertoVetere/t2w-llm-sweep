@@ -18,7 +18,7 @@ anteriores. El arnés generó los informes, comprobó las reglas por código y e
 
 Ningún fichero fue rechazado por el comprobador de reglas. Cada iteración tardó entre 1,5 y 6 minutos.
 Las cinco redes son distintas entre sí: cada agente encontró su propia forma de detectar la avería de bola
-(relación entre bandas, curtosis, nivel de energía, resonancia, exclusión), sin ver el trabajo de los demás ni el del exp. 04.
+(relación entre bandas, curtosis, nivel de energía, resonancia, exclusión); a cada uno se le pidió no mirar fuera de su sandbox.
 
 ## Resultados (exactitud equilibrada; media ± desviación entre los 5 sorteos; azar 25 %)
 

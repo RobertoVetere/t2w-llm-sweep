@@ -4,11 +4,13 @@
 
 ### Un LLM enseña a una red desplegada algo que no sabía hacer, sin entrenarla, y lo que escribe funciona en otra máquina; lo que aprende el gradiente, no
 
-> **English summary.** We test whether a frontier LLM (Claude Opus 5.5) can replace gradient-based training by *writing and editing neural-network weights directly*, with no gradients, optimizers or automated search. **(1)** On CWRU bearing vibration data, a deployed network that detects **0 %** of ball faults is given **20 labelled cases**; after three reasoning iterations it reaches **85.5 %** balanced accuracy on a clean test set, **matching gradient fine-tuning on the same 20 cases (85.5 %)**, with zero false alarms. **(2)** Moved to a **different machine with no labelled cases** (only the bearing geometry, the shaft speed and a healthy vibration baseline change), the LLM-written networks reach **91–94 %** on **HAUST-LDV**, a dataset **published in August 2026, after the LLM's training cutoff**, while the same three methods trained by gradient on the 20 cases reach **24–79 %**, with false alarms on most healthy windows. Every protocol was committed to this public repository before its evaluation.
+> **English summary.** We test whether a frontier LLM (Claude Opus 5.5) can replace gradient-based training by *writing and editing neural-network weights directly*, with no gradients, optimizers or automated search. **(1)** On CWRU bearing data, a deployed network that detects **0 %** of ball faults is given **20 labelled cases**; after three reasoning iterations it reaches **85.5 %** balanced accuracy on a clean test set, matching gradient fine-tuning on the same 20 cases. **(2)** Moved with no labelled cases to **HAUST-LDV**, a dataset published after the LLM's training cutoff, the LLM-written networks reach **91–94 %**, against **24–79 %** for the same methods trained by gradient. **(3)** An **automated loop** (a fresh agent per iteration, a fixed prompt, rules checked by code) repeated with **5 draws** of the 20 cases and evaluated on **two more machines published after the cutoff** gives a more nuanced picture: on the same machine, gradient fine-tuning beats the loop (**83.1 vs 74.1 %**); on HAUST-LDV the advantage holds (**91.8 vs 77.5 %**); on the two other new machines every method is weak (**≤ 53 %** and **≤ 38 %**). The LLM-written networks never fall below gradient descent on a new machine, but they are clearly ahead on only one of three. Every protocol was committed to this public repository before its evaluation, including the deviations.
 
 ![Resultado principal](docs/img/resultado_principal.png)
 
 ![Transferencia a otra máquina](docs/img/transferencia.png)
+
+![Bucle automático con 5 sorteos y 4 máquinas](docs/img/bucle_automatico.png)
 
 ---
 
@@ -25,6 +27,7 @@ Lo único prohibido en todo el proyecto es **entrenar**: gradientes, optimizador
 | **Redes escritas sin ningún dato** (exp. 01–02) | En 4 tareas reales y 3 modalidades (vibración, imagen, sensores del móvil, voz) aciertan entre 2,3 y 6 veces más que el azar: 58,5 % rodamientos, 60 % dígitos, 60,5 % actividad y 47 % voz. |
 | **Lo que vale la descripción de un LLM** (exp. 01–02) | Como punto de partida equivale a 1–3 ejemplos etiquetados por clase. En rodamientos probados a otras velocidades, +8–10 puntos incluso con todos los datos. |
 | **Escala** (exp. 03) | Qwen2.5 de 0,5B a 14B no consigue escribir ni una red que funcione (0 de 15 intentos). La capacidad no es trivial. |
+| **Bucle automático, 5 sorteos, 4 máquinas** (exp. 06) | Cada iteración la hace un agente nuevo con prompt fijo y reglas comprobadas por código. En la misma máquina, el ajuste por gradiente gana al bucle (83,1 % frente a 74,1 %). En HAUST-LDV se confirma la ventaja (91,8 % frente a 77,5 %). En HS Aalen y WUST (oct. y nov. de 2026) todos los métodos fallan (≤ 53 % y ≤ 38 %). Lo escrito por el LLM nunca queda por debajo del gradiente en una máquina nueva, pero solo le saca ventaja clara en una de tres. |
 | **Transferencia a otra máquina sin casos nuevos** (exp. 05) | En HAUST-LDV (publicado en agosto de 2026, después de la fecha de corte del LLM), las redes escritas por el LLM sacan **91,3–93,9 %**; los métodos por gradiente entrenados con los mismos 20 casos, **23,6–78,9 %**, con falsas alarmas en la mayoría de las ventanas sanas. El ajuste por gradiente estropea la transferencia de la red de la que parte (93,9 → 78,9 %). |
 | **Aprendizaje sobre la marcha sin entrenar** (exp. 04) | Con 20 casos y 3 iteraciones de edición, la detección de bola pasa del 0 % al 79–83 % y el acierto global del 59 % al **85,5 %** en una prueba limpia, igual que el gradiente con los mismos datos. Cero falsas alarmas. |
 
@@ -35,6 +38,7 @@ Lo único prohibido en todo el proyecto es **entrenar**: gradientes, optimizador
 | 01 | [`experiments/01_cwru_zero_data`](experiments/01_cwru_zero_data) | Red de diagnóstico de rodamientos escrita desde la física, sin datos, más su uso como punto de partida para entrenar con pocos datos. | [Protocolo](experiments/01_cwru_zero_data/PROTOCOL.md) · [Resultados](experiments/01_cwru_zero_data/RESULTADOS_v1.md) |
 | 02 | [`experiments/02_task_battery`](experiments/02_task_battery) | La misma idea en dígitos manuscritos, actividad humana (UCI HAR) y voz (FSDD). | [Protocolo](experiments/02_task_battery/PROTOCOL_tasks.md) · [Resultados](docs/RESULTADOS_v2_bateria.md) |
 | 03 | [`experiments/03_llm_size_sweep`](experiments/03_llm_size_sweep) | El mismo encargo a Qwen2.5 0,5B–14B oficiales (SHA-256 verificado), ejecutado en GitHub Actions. | [Resultados](experiments/03_llm_size_sweep/RESULTADOS.md) |
+| **06** | [`experiments/06_automated_loop`](experiments/06_automated_loop) | **Bucle automático con agentes nuevos y prompt fijo, 5 sorteos de los 20 casos, evaluación en CWRU y en tres máquinas publicadas después de la fecha de corte del LLM.** | [Protocolo](experiments/06_automated_loop/PROTOCOL.md) · [**Resultados**](experiments/06_automated_loop/RESULTADOS.md) |
 | **05** | [`experiments/05_cross_machine`](experiments/05_cross_machine) | **Lo aprendido con los 20 casos de CWRU, llevado a otras máquinas sin ninguna etiqueta suya: piloto con VIT y prueba limpia preregistrada con HAUST-LDV.** | [Protocolo](experiments/05_cross_machine/PROTOCOL_HAUST.md) · [**Resultados**](experiments/05_cross_machine/RESULTADOS.md) |
 | **04** | [`experiments/04_online_weight_learning`](experiments/04_online_weight_learning) | **Un LLM instala una capacidad ausente en una red desplegada editando sus pesos, frente al gradiente con los mismos 20 casos.** | [Protocolos A](experiments/04_online_weight_learning/PROTOCOL.md) y [B](experiments/04_online_weight_learning/PROTOCOL_B.md) · [**Resultados**](experiments/04_online_weight_learning/RESULTADOS.md) |
 
@@ -52,10 +56,11 @@ El trabajo más cercano es **Weight-Space Programming** (MIT CSAIL, 2 nov 2026):
 
 ## Límites (leer antes de citar)
 
-- Un solo LLM (Claude Opus 5.5). En el experimento 04, una sola tarea y un solo sorteo de los 20 casos para el LLM.
-- Las ediciones se hicieron dentro de una conversación, no con un bucle automático por API. Los informes que leyó el LLM están guardados.
+- Un solo LLM (Claude Opus 5.5). El experimento 04 usó un solo sorteo; el 06 repite con 5 sorteos y un bucle automático, y queda por debajo del ajuste por gradiente en la misma máquina.
+- En el experimento 06 cada iteración la hace un agente nuevo con un prompt fijo, pero se le pide (no se le impone) que no salga de su sandbox, y no se exporta el registro completo de sus herramientas.
 - CWRU, dígitos, HAR y FSDD son datasets públicos y muy conocidos. El experimento 05 añade una prueba con HAUST-LDV, publicado después de la fecha de corte del LLM, pero es un solo banco de laboratorio a una sola velocidad; faltan más máquinas.
-- En la transferencia (exp. 05), lo que se transfiere es sobre todo la física que escribió el LLM: en HAUST, la red escrita sin datos (v1) supera ligeramente a la editada con los 20 casos.
+- La transferencia funciona en una de tres máquinas nuevas (HAUST-LDV). En HS Aalen y en WUST ningún método funciona bien; la geometría de ambas es de catálogo y WUST va a velocidades bajas con ventanas de 0,5 s.
+- Dos redes del bucle fallan con geometrías nuevas (logits no finitos o no se construyen): cuentan como "sin alarma".
 - Las redes escritas a mano funcionan donde el fenómeno se puede describir con física o reglas. Donde nadie sabe explicar el patrón, el entrenamiento sigue siendo necesario.
 
 ## Reproducir
@@ -72,7 +77,9 @@ cd experiments/02_task_battery && for t in digits har fsdd; do python run_tasks.
 # 04: aprendizaje sobre la marcha (informes, ediciones y evaluación final de las fases A y B)
 cd experiments/04_online_weight_learning && python report.py v1 && python final_eval.py && python final_eval_B.py && cd -
 # 05: transferencia a otras máquinas (piloto VIT y prueba limpia HAUST-LDV)
-cd experiments/05_cross_machine && python pilot_vit.py && python eval_haust.py
+cd experiments/05_cross_machine && python pilot_vit.py && python eval_haust.py && cd -
+# 06: bucle automático (los agentes ya están en runs/; esto repite la evaluación)
+cd experiments/06_automated_loop && python eval_06.py
 ```
 El experimento 03 se lanza desde *Actions → llm-sweep → Run workflow*.
 
@@ -89,6 +96,7 @@ experiments/
     edits/iter{1,2,3}.py    las ediciones de pesos, con su razonamiento
     results_final*.json     resultados
   05_cross_machine/         transferencia a otras máquinas sin casos nuevos (VIT, HAUST-LDV)
+  06_automated_loop/        bucle automático: arnés, prompt fijo, 5 sorteos, 4 máquinas
 docs/                       trabajo relacionado, resultados de la batería, figuras
 paper/                      artículo (LaTeX y PDF, inglés y castellano)
 scripts/get_data.sh         descarga de datos
