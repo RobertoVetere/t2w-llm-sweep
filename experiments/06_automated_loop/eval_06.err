@@ -1,17 +1,4 @@
 /home/claude/t2w-llm-sweep/experiments/06_automated_loop/runs/draw_4/iter1.py:139: RuntimeWarning: invalid value encountered in scalar divide
   n_eff = hw.sum() ** 2 / (hw ** 2).sum()
-Traceback (most recent call last):
-  File "/home/claude/t2w-llm-sweep/experiments/06_automated_loop/eval_06.py", line 139, in <module>
-    main()
-    ~~~~^^
-  File "/home/claude/t2w-llm-sweep/experiments/06_automated_loop/eval_06.py", line 80, in main
-    Ab = float(np.median(level_A(X[(cond == c) & T["base"]])))
-                         ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/claude/t2w-llm-sweep/experiments/06_automated_loop/eval_06.py", line 28, in level_A
-    net = it3.Iter3(1750, a0=0.0, k=1.0); out = []
-  File "/home/claude/t2w-llm-sweep/experiments/05_cross_machine/../04_online_weight_learning/edits/iter3.py", line 61, in __init__
-    base = HandNet(rpm)
-  File "/home/claude/t2w-llm-sweep/experiments/06_automated_loop/../01_cwru_zero_data/handnet.py", line 114, in __init__
-    G[s * S + q, idx[min(q, len(idx) - 1)]] = 1.0   # rellena repitiendo
-                 ~~~^^^^^^^^^^^^^^^^^^^^^^
-IndexError: index -1 is out of bounds for axis 0 with size 0
+/home/claude/t2w-llm-sweep/experiments/06_automated_loop/runs/draw_4/iter1.py:139: RuntimeWarning: invalid value encountered in scalar divide
+  n_eff = hw.sum() ** 2 / (hw ** 2).sum()
