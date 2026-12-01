@@ -1,0 +1,37 @@
+HAUST test windows: 1326 [102 408 408 408]
+iter3_baseline                      91.3  Normal: 100 IR: 100 B:  65 OR: 100  FA 0/102
+v1                                  93.9  Normal:  81 IR: 100 B:  94 OR: 100  FA 19/102
+iter3_raw                           57.1  Normal:   1 IR: 100 B:  27 OR: 100  FA 101/102
+hand_ft                             79.4  Normal:  19 IR: 100 B:  99 OR: 100  FA 83/102
+hand_ft                             78.6  Normal:  16 IR: 100 B:  99 OR: 100  FA 86/102
+hand_ft                             79.0  Normal:  17 IR: 100 B:  99 OR: 100  FA 85/102
+hand_ft                             78.9  Normal:  17 IR: 100 B:  99 OR: 100  FA 85/102
+hand_ft                             78.9  Normal:  17 IR: 100 B:  99 OR: 100  FA 85/102
+residual_only                       39.6  Normal:  57 IR:   0 B:  34 OR:  67  FA 44/102
+residual_only                       44.1  Normal:  56 IR:   0 B:  40 OR:  80  FA 45/102
+residual_only                       38.2  Normal:  58 IR:   0 B:  38 OR:  58  FA 43/102
+residual_only                       46.4  Normal:  45 IR:   0 B:  41 OR: 100  FA 56/102
+residual_only                       43.1  Normal:  53 IR:   0 B:  35 OR:  85  FA 48/102
+cnn_raw                             17.0  Normal:   0 IR:  26 B:   0 OR:  42  FA 102/102
+cnn_raw                             25.0  Normal:   0 IR:   0 B:   0 OR: 100  FA 102/102
+cnn_raw                             24.8  Normal:   0 IR:   0 B:   0 OR:  99  FA 102/102
+cnn_raw                             26.3  Normal:   0 IR:  40 B:   0 OR:  65  FA 102/102
+cnn_raw                             25.0  Normal:   0 IR: 100 B:   0 OR:   0  FA 102/102
+cnn_baseline                        37.6  Normal: 100 IR:  46 B:   0 OR:   5  FA 0/102
+cnn_baseline                        32.0  Normal:   0 IR:   0 B:  59 OR:  69  FA 102/102
+cnn_baseline                        29.0  Normal:   0 IR:   0 B:  39 OR:  76  FA 102/102
+cnn_baseline                        41.0  Normal:  82 IR:  54 B:   4 OR:  23  FA 18/102
+cnn_baseline                        50.0  Normal: 100 IR: 100 B:   0 OR:   0  FA 0/102
+{
+ "iter3_baseline": 0.9129901960784313,
+ "v1": 0.9387254901960784,
+ "iter3_raw": 0.571078431372549,
+ "hand_ft": 0.7893382352941176,
+ "residual_only": 0.4230392156862745,
+ "cnn_raw": 0.23627450980392156,
+ "cnn_baseline": 0.37941176470588234
+} H1 True H2 True
+
+real	1m18.006s
+user	2m16.211s
+sys	0m2.653s
