@@ -1,0 +1,347 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\definecolor{llm}{HTML}{257DE0}
+\definecolor{grad}{HTML}{F47230}
+\newcommand{\pct}{\,\%}
+
+\title{\textbf{Written, Not Trained: An LLM Teaches a Deployed Fault Detector\\from 20 Cases, and What It Writes Transfers to Machines It Has Never Seen}}
+\author{Roberto Vetere\\ \small Independent researcher, Valencia, Spain\\
+\small \texttt{github.com/RobertoVetere/t2w-llm-sweep}\quad
+\small DOI: \href{https://doi.org/10.5281/zenodo.24713965}{10.5281/zenodo.24713965}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A small neural network watches the vibration of a bearing. It catches faults on the races, but it is blind to faults on the balls: it detects 0\pct{} of them. Twenty labelled examples arrive. Instead of training on them, a large language model (Claude Opus 5.5) reads failure reports, inspects the cases and rewrites the network's weights by reasoning, with no gradient descent, no optimizer and no automated search. On a clean test with a different sampling rate and an unseen fault size, the edited network reaches 85.5\pct{} balanced accuracy and detects 79\pct{} of ball faults with no false alarms, the same accuracy as gradient fine-tuning on the same twenty cases. We then take every method to a different machine without any of its labels, changing only the bearing geometry, the shaft speed and a healthy-vibration baseline. On HAUST-LDV, a dataset published after the LLM's training cutoff (another laboratory, bearing and sensor), the networks written by the LLM reach 91.3--93.9\pct, while the three methods trained by gradient on the twenty cases reach 23.6--78.9\pct{} and raise false alarms on most healthy windows. Gradient fine-tuning even degrades the network it starts from, from 93.9\pct{} to 78.9\pct. An exploratory pilot on a second machine shows the same ordering at a lower level (64.0\pct{} against at most 33.7\pct). What transfers is mostly the physics the LLM wrote: on HAUST-LDV the network it wrote with no data at all does best. Every protocol was committed to a public repository before its evaluation. The evidence covers one task family, one LLM and one clean transfer target; we spell out what it does and does not show.
+\end{abstract}
+
+\section{Introduction}
+
+Here is a common situation in industry. A model is deployed on a machine. It works, mostly. Then it misses a kind of failure, and someone collects a handful of labelled examples of it. Retraining on a handful of examples is risky: the model may simply memorise them, and the next machine, or the same machine after a change of sensor, will look different. Collecting more failures is slow and expensive, because failures are rare by design.
+
+A human expert in that situation does not run gradient descent. They look at the few cases, recall the physics, and adjust a rule. This paper asks whether a large language model (LLM) can play that expert, with one difference: instead of giving advice, it writes its knowledge directly into the weights of the deployed network, which then runs on its own, without the LLM.
+
+This is a form of what Takehi et al.\ called \emph{weight-space programming}: a general-purpose LLM reading and writing the weights of another network, instead of leaving them to an optimizer \cite{takehi2026}. Their editing results removed obstacles in models that already had the ability, and on Gemma~3 270M they found no comparable gain; whether edits could \emph{add} a missing ability was left open. In the month since, several groups have reported adding abilities in various settings \cite{weightcode,dontrain,skianis,varam,weightloop,physics2weight}; we discuss them in Section~\ref{sec:related}. Our setting is narrower and, we think, closer to practice: a small network that is already deployed, an industrial signal, a fault class it cannot see at all, twenty examples, and a test that changes the acquisition conditions.
+
+\paragraph{What we did, in one paragraph.} The deployed network (\emph{v1}) was itself written by the LLM from bearing physics, without any data (Section~\ref{sec:v1}). It detects inner- and outer-race faults and never raises a false alarm, but it detects 0\pct{} of ball faults. We gave the LLM twenty labelled windows of vibration. In a first phase, it read automatically generated failure reports and edited the network's decision head twice. In a second phase, it was allowed to analyse the raw signals of the same twenty cases and rewrote the network. At no point was anything trained, fitted or searched. We then evaluated once, on recordings it had never seen. Finally, we took the result, and the same three methods trained by gradient on the same twenty cases, to two other machines from other laboratories, without any of their labels, and asked which of them still works.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A capability that was absent (ball-fault detection, 0\pct) is installed by reasoning alone: 79\pct{} of ball faults are detected on a clean test set, with no false alarms on healthy windows.
+\item On that clean test, the result matches gradient fine-tuning with exactly the same twenty cases (85.5\pct{} vs.\ 85.5\pct{} balanced accuracy) and is well above methods that learn only from the cases (a CNN at 62.8\pct, a linear probe at 69.4\pct), which degrade when the sampling rate changes.
+\item The edited network is fully readable: each weight comes from a formula or a stated physical argument, recorded in the code next to the reasoning that produced it.
+\item What the LLM wrote transfers to another machine and what gradient descent learned does not. On a dataset published after the LLM's training cutoff, the LLM-written networks reach 91.3--93.9\pct{} with no labels from that machine; the gradient-trained methods reach 23.6--78.9\pct, with false alarms on most healthy windows.
+\item All protocols were pre-registered by git commits in a public repository, including the transfer test, which was committed before its data were downloaded.
+\end{itemize}
+
+\section{Setting}\label{sec:setting}
+
+\subsection{Data}
+We use the Case Western Reserve University (CWRU) bearing dataset \cite{cwru}, the standard public benchmark for vibration-based bearing diagnosis \cite{smith2015}, through a NumPy copy of the original files \cite{cwrunumpy}. A motor drives a shaft supported by an SKF~6205 deep-groove ball bearing. Small defects (7, 14, 21 and 28 thousandths of an inch) were machined into the inner race (IR), a ball (B) or the outer race (OR), and an accelerometer recorded the vibration at four shaft speeds, from 1730 to 1797~rpm. We cut the signals into non-overlapping windows of 0.5~s. The task is to classify each window as Normal, IR, B or OR. We report \emph{balanced accuracy}, the mean of the four per-class accuracies, so chance is 25\pct.
+
+Why ball faults are hard is worth one paragraph, because it drives everything that follows. A defect on a race is struck by every ball that passes over it, at a regular rate fixed by geometry and speed: the ball-pass frequencies BPFO (outer) and BPFI (inner). Classical diagnosis looks for these rates in the \emph{envelope} of the vibration \cite{randall2011}. A damaged ball, however, spins as it rolls, so its defect only hits a race when it happens to face it, and its signature (the ball-spin frequency, BSF) is weak and irregular. In the CWRU data in particular, many ball faults are not diagnosable by envelope analysis at all; this is one of the findings of Smith and Randall's benchmark study \cite{smith2015}.
+
+\subsection{The deployed network}\label{sec:v1}
+The network we start from was written before this experiment, as part of the same project, with no data at all. The LLM was given only the sampling rate, the shaft speed, the bearing geometry and the instruction to set every weight from physics. It produced a standard PyTorch network (convolutions, ReLU, pooling, linear layers) that implements envelope analysis: band-pass filters, rectification, a Fourier projection of the envelope, and templates that look for the fault frequencies of each class, scaled by shaft speed. All weights come from formulas. Before any signal was loaded, the protocol and the SHA-256 hash of the weights were committed.
+
+On all 947 windows of the 48~kHz drive-end data, this \emph{v1} scored 58.5\pct{} balanced accuracy in a single blind evaluation, with 0 false alarms in 70 healthy windows. For comparison, a 1D CNN trained with one example per class scored 56.9\pct{}, and with five per class 77.0\pct{} (Appendix~\ref{app:zero}). Its weak spot was clear: it detected essentially no ball faults. Throughout this paper, ``deployed'' describes the scenario we simulate: v1 plays the role of the network in service. Nothing was installed on a real machine.
+
+\subsection{Feedback and tests}
+\begin{description}[leftmargin=1em,style=nextline]
+\item[Feedback (the only data anything learns from).] Five windows per class, twenty in total, drawn with a fixed seed from the two \emph{slower} speeds, 1730 and 1750~rpm, at 48~kHz.
+\item[Test 1.] All 387 windows at the two \emph{faster} speeds, 1772 and 1797~rpm, at 48~kHz (30 healthy, 77 IR, 90 B, 190 OR). The speeds differ from the feedback.
+\item[Test 2, clean.] Different recordings of the same rig at 1772 and 1797~rpm, acquired at 12~kHz, 630 windows (30 healthy, 160 IR, 160 B, 280 OR), including 28-thousandths faults, a size absent from the feedback. All classes go through the same chain (low-pass to 6~kHz, resampling to 48~kHz) so the networks receive them in their native format. The healthy windows are the healthy recordings of Test~1 passed through this chain, because the dataset's healthy recordings exist only at 48~kHz. Nobody, human or LLM, looked at Test~2 before the final evaluation.
+\end{description}
+Test~2 exists because Test~1 stopped being clean during the experiment: after the first phase, the accuracy of iteration~2 on Test~1 had been seen. Test~2 was defined, and its loader committed, before the second phase began.
+
+\subsection{The rules}
+One thing is forbidden: \emph{training}. That means no gradient descent, no optimizer, no least-squares fit, no automated search that scores candidate parameters on the feedback, and no copying of examples (or averages of examples) into the weights. Everything else is allowed: the LLM can read reports, analyse the twenty signals with any tool it writes, and change any weight, as long as each value comes from a formula or from reasoning written next to it in the code.
+
+Every step was committed before it was evaluated: the protocol before generating the first report, each edit together with the report it was based on, the final evaluation scripts before running them. Results were evaluated once. When something was changed after seeing a result, it was published as a new version beside the old one, never in its place.
+
+\section{Part I: the editing loop}\label{sec:loop}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=6mm and 5mm, every node/.style={font=\footnotesize},
+  box/.style={draw=black!60,rounded corners=2pt,align=center,minimum height=9mm,inner sep=4pt,fill=white},
+  arr/.style={-{Latex[length=2mm]},black!70}]
+\node[box] (net) {Deployed\\network};
+\node[box,right=of net] (rep) {Failure report\\on 20 cases};
+\node[box,right=of rep,draw=llm,thick] (llm) {LLM reads,\\reasons};
+\node[box,right=of llm] (edit) {Edit as code,\\reasons in comments};
+\node[box,right=of edit,fill=black!5] (commit) {git\\commit};
+\node[box,left=9mm of net] (test) {Single final\\evaluation};
+\draw[arr] (net) -- (rep); \draw[arr] (rep) -- (llm); \draw[arr] (llm) -- (edit); \draw[arr] (edit) -- (commit);
+\draw[arr] (commit.south) -- ++(0,-5mm) -| node[pos=0.25,below,font=\footnotesize]{new network, next iteration} (net.south);
+\draw[arr,dashed] (net) -- node[above,font=\scriptsize]{once} (test);
+\end{tikzpicture}
+\caption{The editing loop. No step computes a gradient or scores candidate weights. The test sets are touched only once, at the end.}
+\label{fig:loop}
+\end{figure}
+
+The loop is shown in Figure~\ref{fig:loop}. It ran in two phases. The edits were made by the LLM within a working session, not by an automated API loop; the reports it read are saved in the repository, so the information each edit was based on is on record.
+
+\paragraph{Phase A: editing the head (iterations 1 and 2).} A script produced a failure report of v1 on the twenty cases: the confusion matrix, the network's internal scores per class and frequency band, and the strongest peaks of the envelope spectrum, expressed as multiples of shaft speed. It showed three things. Three of the five inner-race windows were missed even though their BPFI line was clearly present in all five (robust $z \approx 5.7$): v1 averaged the fundamental with weaker harmonics and sidebands, which diluted it below threshold. The ball line BSF did not appear in any ball window. What ball windows did show was a mild, broad modulation in the 1--3~kHz band and a faint trace at the cage frequency (FTF), the rate at which a damaged ball enters the load zone.
+
+Iteration~1 rewrote three class scores. IR and OR now relied on their fundamental line, with small support from harmonics. A new ball score was written from scratch: a window is a ball fault if there are modulated impacts in 1--3~kHz and a cage-rate modulation, but no dominant race line. Iteration~2 read a per-window report of iteration~1's mistakes and fixed two of them with physics. Inner-race impacts are modulated at shaft speed, because the inner race turns with the shaft; so a strong $1\times$ line became evidence for IR and against B. And a BPFI line now counted only if it clearly stood out ($z>2.5$). Two remaining mistakes in the feedback (a ball window with a strong BPFO line, an outer-race window with almost none) were left alone, with a note in the code: fixing them would require ad-hoc rules that would not generalise.
+
+On Test~1, ball detection rose from 0\pct{} to 42\pct{} and then 43\pct{} (Table~\ref{tab:main}). Real progress, but the network still missed most ball faults, and the reason was structural: v1 normalises each spectrum, so its head cannot see \emph{how much} the machine vibrates.
+
+\paragraph{Phase B: looking at the raw cases (iteration 3).} In the second phase the LLM was given the raw signals of the same twenty cases and could analyse them with any tool it wrote (spectral kurtosis, cepstrum, statistics per band). It could rewrite the whole network, with at most two more iterations. The protocol for this phase was committed before the analysis started. Its analysis is saved, and its key observation is easy to state:
+
+\begin{quote}
+\emph{The five healthy windows vibrate at an RMS of 0.063--0.065~g. All fifteen faulty ones vibrate at 0.14~g or more.}
+\end{quote}
+
+That is the first thing a maintenance technician checks (vibration severity standards such as ISO~20816 \cite{iso20816} are built on it), and v1 threw it away in its normalisation. Iteration~3 is a new network built on two channels. The first measures the overall vibration level $A$, the mean absolute value of the signal below 5.5~kHz. The second looks for race lines in the envelope of a single band, 2--5~kHz. Both are restricted to frequencies present in both tests, a choice the code justifies by the 6~kHz bandwidth of Test~2, which was known from its protocol, not from its data. The decision rule, written with ReLUs and linear layers, reads like a technician's checklist:
+\begin{itemize}
+\item a clear BPFI line means inner race; a clear BPFO line (with its second harmonic) means outer race;
+\item if the machine is louder than a healthy one and \emph{no} race line explains it, the ball is to blame;
+\item otherwise, healthy.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{fig/feedback_map.pdf}
+\caption{The twenty feedback cases through the eyes of iteration~3. Healthy windows sit far to the left; every fault is louder. Race faults show a strong race line; ball faults are loud but show none, so they are diagnosed by exclusion (shaded region below the horizontal line). The vertical line is the alarm level $A_0$ chosen by the LLM. The two circled cases are the feedback windows that iteration~3 gets wrong, which the LLM chose not to correct: a ball window with a strong BPFO line and an outer-race window with almost none.}
+\label{fig:map}
+\end{figure}
+
+Two numbers in this rule were chosen by the LLM after looking at the twenty cases (Figure~\ref{fig:map}). The alarm level $A_0 = 0.075$~g lies between the loudest healthy window (0.047) and the quietest fault (0.114), at about 1.6 times the healthy level, which the LLM justified as a typical alarm ratio over a healthy baseline. The slope $K=80$ makes the severity term saturate around the level of the mildest fault. These are the only two values set by looking at the data. They were fixed by inspection, as a technician sets an alarm threshold, not by any procedure that scored alternatives; we return to this in Section~\ref{sec:discussion}. A failure report of iteration~3 on the feedback was generated and committed together with the network, as for every iteration: 18 of 20 correct, with the two errors circled in Figure~\ref{fig:map}. The LLM declared that no fourth iteration was warranted, because the remaining errors had no physical explanation to correct. Neither test set had been evaluated at that point.
+
+\section{Part I: results}\label{sec:results}
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+& & \multicolumn{2}{c}{Balanced accuracy (\%)} & \multicolumn{2}{c}{Ball faults detected (\%)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Method (all use the same 20 cases) & Gradient & Test 1 & \textbf{Test 2 (clean)} & Test 1 & Test 2\\
+\midrule
+Deployed network v1 (no feedback) & -- & 60.6 & 59.4 & 0 & 2\\
+\addlinespace
+CNN from scratch & yes & 81.4 $\pm$ 1.5 & 62.8 $\pm$ 3.4 & 46 & 42\\
+Linear probe on envelope spectrum & yes & 84.4 $\pm$ 1.3 & 69.4 $\pm$ 0.8 & 97 & 94\\
+Written network + gradient fine-tuning & yes & \textbf{92.9} $\pm$ 0.1 & \textbf{85.5} $\pm$ 0.1 & 86 & 87\\
+\addlinespace
+\textcolor{llm}{LLM, iteration 1} (edits head) & \textbf{no} & 81.0 & -- & 42 & --\\
+\textcolor{llm}{LLM, iteration 2} (edits head) & \textbf{no} & 82.9 & 77.2 & 43 & 47\\
+\textcolor{llm}{LLM, iteration 3} (rewrites network) & \textbf{no} & 91.7$^{\dagger}$ & \textbf{85.5} & 83 & 79\\
+\bottomrule
+\end{tabular}}
+\caption{Results. Gradient methods: mean $\pm$ standard deviation over 5 training seeds on the same 20 cases. All LLM-edited networks raise 0 false alarms out of 30 healthy windows on both tests. Iteration~1 was evaluated only in phase~A, before Test~2 existed. $^{\dagger}$Not clean: Test~1 results of iteration~2 had been seen before iteration~3 was written.}
+\label{tab:main}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/clean_test.pdf}
+\caption{Clean test (Test~2: other recordings, 12~kHz, one unseen fault size). Left: balanced accuracy over four classes. Right: share of ball faults detected. Gradient methods are trained on the same twenty cases the LLM used. The dotted line marks chance (25\pct).}
+\label{fig:clean}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:clean} give the results. Four observations.
+
+\paragraph{The missing capability was installed.} The deployed network detected no ball faults; after iteration~3 it detects 83\pct{} on Test~1 and 79\pct{} on the clean Test~2. Nothing was trained.
+
+\paragraph{It matches gradient descent on the same data.} On the clean test, iteration~3 scores 85.5\pct{}; gradient fine-tuning of the written network on the same twenty cases scores 85.5\pct{} $\pm$ 0.1. On Test~1, which was not clean for iteration~3, fine-tuning is ahead (92.9 vs.\ 91.7). We read this as a tie, not a win.
+
+\paragraph{Methods that learn only from the cases do not survive the change of sensor.} The CNN and the linear probe do reasonably on Test~1 (81--84\pct), where the recordings resemble the feedback, and drop to 63\pct{} and 69\pct{} on Test~2. The linear probe is a revealing case: it detects 94\pct{} of ball faults but calls 64\pct{} of inner-race faults something else, so its high ball recall is partly a bias toward predicting ``ball''. The two methods that hold up both start from knowledge written by the LLM; one adds gradient descent, the other adds reasoning.
+
+\paragraph{No false alarms.} No LLM-edited network raised a single false alarm on the 30 healthy windows of either test, and iteration~3 separates healthy from faulty windows with 100\pct{} balanced accuracy on Test~1 and 98\pct{} on Test~2. In maintenance this matters: an alarm that cries wolf is switched off.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Fault size (thousandths of an inch) & 0 (healthy) & 7 & 14 & 21 & 28 (never seen)\\
+\midrule
+Correct class, iteration 3 (\%) & 100 & 97.5 & 62.5 & 89.5 & 51.3\\
+\bottomrule
+\end{tabular}
+\caption{Iteration~3 on the clean test, by fault size. The 28-thousandths size does not appear in the feedback.}
+\label{tab:size}
+\end{table}
+
+Table~\ref{tab:size} breaks down iteration~3 by fault size on the clean test. Two sizes are weak. The 14-thousandths faults are also the ones v1 almost never detected (2.5\pct{} in its blind evaluation), so the difficulty seems to lie in these recordings rather than in the edit. The 28-thousandths size, absent from the feedback, is classified correctly half the time, twice chance.
+
+\paragraph{Reproduction.} Rerunning the committed evaluation script from scratch on a different machine reproduces every number for the LLM networks and for the two head-based gradient methods exactly. The CNN baseline is not deterministic (its random time shift uses an unseeded generator); our rerun gave 64.8\pct{} $\pm$ 4.2 instead of 62.8\pct{} $\pm$ 3.4, which changes no conclusion. The 5-draw robustness check of Table~\ref{tab:draws} (Appendix) comes from the phase~A script, which shares the CNN code; we did not rerun it.
+
+\section{Part II: taking it to another machine}\label{sec:transfer}
+
+A fix is worth much more in industry if it can be rolled out to other machines. That is where models learned from data usually struggle: in bearing diagnosis, earlier methods often need their features re-adapted or their networks retrained for each new dataset, and generalising across conditions and datasets is a recognised open problem \cite{tao2024}. Current answers train on many datasets at once \cite{bearllm}. We asked a simpler question: does what the LLM wrote in Part~I travel to a machine it has never seen, with no labels from that machine?
+
+\paragraph{What changes, and what does not.} When a method moves to a new machine, only the physics changes: the bearing geometry, which sets the fault frequencies, and the shaft speed. No weight is edited and nothing is trained on the new machine. Some methods also receive one more piece of information that every maintenance programme has: how much the machine vibrates when it is healthy. The signal of the new machine is rescaled so that the median vibration level $A$ of its healthy windows matches the healthy level of CWRU (0.0466~g). This affects the networks that look at the raw signal (iteration~3 and the CNN); v1 and the head-based gradient methods normalise each spectrum, so the baseline does not concern them.
+
+\paragraph{The competitors.} The same three gradient-trained methods of Table~\ref{tab:main}, trained on the same twenty CWRU cases with five seeds, are moved with the same rules: the fault-frequency templates they use are recomputed for the new geometry and speed. The CNN is evaluated both with and without the healthy baseline.
+
+\paragraph{Target 1, pilot: VIT.} A SpectraQuest rig at the Vellore Institute of Technology, published on Zenodo in June 2026 \cite{vit}: MB ER-10K ball bearings (8 balls of 0.34~in, pitch diameter 1.49~in according to the record), a triaxial accelerometer (we use the vertical axis), 12.8~kHz resampled to 48~kHz, 1000, 1500 and 2000~rpm with no load, 696 windows. We looked at these results before writing the protocol for the clean test, and the baseline was computed from the same healthy windows that were then evaluated, so this is an exploratory pilot.
+
+\paragraph{Target 2, clean: HAUST-LDV.} A precision test platform at the Henan University of Science and Technology, published on Mendeley Data on 5 August 2026 (version 1) \cite{haust}, after the LLM's training cutoff in June 2026. It differs from CWRU in laboratory, bearing (SKF 6206) and sensor: a laser Doppler vibrometer that measures velocity, which we convert to acceleration by differentiation. It has a healthy bearing and pitting on the inner race, outer race and rolling element, three sizes each, under two loads, recorded for 34~s at 48~kHz and 1804~rpm. The dataset does not give the bearing geometry, so we use the nominal catalogue values of an SKF 6206 (9 balls of 3/8~in, pitch diameter $(30+62)/2 = 46$~mm). The first quarter of each healthy recording is used as the baseline and not evaluated, which leaves 1326 test windows (102 healthy, 408 per fault class).
+
+\paragraph{Protocol.} The protocol, the hypotheses and the evaluation script were committed to the public repository before any HAUST-LDV signal was downloaded. Two hypotheses were fixed in advance: (H1) iteration~3 with the healthy baseline beats the best gradient-trained method in balanced accuracy, and (H2) it beats chance by more than 10 points. One deviation was needed and was committed before the evaluation ran: the files turned out to hold three columns, and the rule ``use the last column'' would have selected an envelope computed by the instrument instead of the signal, so we used the signal column. The decision was made looking only at the file header.
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+& & \multicolumn{2}{c}{HAUST-LDV (clean, after cutoff)} & \multicolumn{2}{c}{VIT (pilot)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Method (no labels from the new machine) & Gradient & Balanced acc. (\%) & False alarms & Balanced acc. (\%) & False alarms\\
+\midrule
+\textcolor{llm}{LLM, network written with no data (v1)} & no & \textbf{93.9} & 19/102 & 37.9 & 15/203\\
+\textcolor{llm}{LLM, iteration 3 + healthy baseline} & no & 91.3 & \textbf{0/102} & \textbf{64.0} & \textbf{0/203}\\
+\textcolor{llm}{LLM, iteration 3 without baseline} & no & 57.1 & 101/102 & 46.9 & 203/203\\
+\addlinespace
+Written network + gradient fine-tuning & yes & 78.9 $\pm$ 0.2 & $\approx$85/102 & 33.7 $\pm$ 2.1 & $\approx$189/203\\
+Linear probe on envelope spectrum & yes & 42.3 $\pm$ 3.0 & $\approx$47/102 & 23.0 $\pm$ 0.8 & $\approx$189/203\\
+CNN & yes & 23.6 $\pm$ 3.3 & 102/102 & 23.7 $\pm$ 4.4 & $\approx$189/203\\
+CNN + healthy baseline & yes & 37.9 $\pm$ 7.3 & $\approx$44/102 & 14.7 $\pm$ 10.6 & $\approx$164/203\\
+\bottomrule
+\end{tabular}}
+\caption{Transfer to machines from other laboratories, with no labels from them. Gradient methods: trained on the twenty CWRU cases of Part~I, mean $\pm$ standard deviation over 5 seeds; their false alarms are averaged over seeds. Chance is 25\pct. On HAUST-LDV, both pre-registered hypotheses hold.}
+\label{tab:transfer}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/transfer.pdf}
+\caption{Transfer to other machines with no labels from them. Left and centre: balanced accuracy on the clean HAUST-LDV test and on the VIT pilot; the dotted line marks chance. Right: share of healthy HAUST-LDV windows that raise an alarm. The CNN is shown without the healthy baseline; with it, see Table~\ref{tab:transfer}.}
+\label{fig:transfer}
+\end{figure}
+
+\paragraph{Results.} Table~\ref{tab:transfer} and Figure~\ref{fig:transfer} give the results. Both pre-registered hypotheses hold. Five observations:
+
+\begin{enumerate}
+\item \textbf{On both machines, the LLM's networks, used as intended, beat everything gradient descent learned from the same twenty cases.} On HAUST-LDV, v1 and iteration~3 with the healthy baseline reach 91.3--93.9\pct; the gradient methods 23.6--78.9\pct. On the VIT pilot the gap is similar at a lower level: 64.0\pct{} against at most 33.7\pct.
+\item \textbf{Gradient fine-tuning damages what would have transferred.} The fine-tuned method starts from v1. Alone, v1 scores 93.9\pct{} on HAUST-LDV; after fine-tuning on the twenty CWRU cases, 78.9\pct, and the share of healthy windows that raise an alarm grows from 19\pct{} to about 83\pct. What it learned from one machine's data is wrong for the other.
+\item \textbf{What transfers is mostly the physics, not the twenty cases.} On HAUST-LDV the best network is v1, written with no data. Iteration~3 removes all its false alarms but detects fewer ball faults (65\pct{} against 94\pct), and misses about half of the two largest ball defects (43\pct{} at 0.8~mm, 52\pct{} at 1.0~mm). On the VIT pilot, by contrast, iteration~3 is far better than v1 (64.0\pct{} against 37.9\pct).
+\item \textbf{The absolute vibration level does not transfer.} Without the healthy baseline, iteration~3 calls almost every healthy window faulty (57.1\pct). With the baseline, which any maintenance programme keeps, it raises no false alarms on either machine.
+\item \textbf{HAUST-LDV is a clean laboratory rig.} Every network built on the LLM's physics (v1, iteration~3, and v1 after fine-tuning) detects 100\pct{} of the race faults there. The VIT rig is harder: iteration~3 detects only 33\pct{} of its inner-race faults and 24\pct{} of its outer-race faults, and calls most of the rest ball faults.
+\end{enumerate}
+
+\section{What this shows, and what it does not}\label{sec:discussion}
+
+\paragraph{Is choosing two thresholds by looking at the data a form of training?} We think not, but it is the closest point to the line, so we state it plainly. The LLM chose $A_0$ and $K$ by inspecting the twenty values of $A$ and placing a threshold between two groups with a stated physical justification. The code records only the chosen values and their justification, with no trace of alternatives being compared. We cannot, however, rule out that the network was run on the feedback more than once while it was being written; the protocol allows reports on the feedback, since the loop is built on them, and forbids only automated search. A human technician setting an alarm level does much the same. What distinguishes this from fitting is that the rest of the network (the band choices, the fault frequencies, the exclusion logic) comes from physics and is unchanged by the data, and that two scalar choices could not memorise twenty examples. Still, a reader who prefers a stricter definition should count those two numbers as fitted.
+
+\paragraph{Did the LLM know CWRU?} Possibly. CWRU is old and widely discussed, and the LLM may know its quirks; its reasoning in iteration~2 even cites the literature on ball windows showing race lines. Two things mitigate this: the clean test uses a different sampling rate and a fault size that is not in the feedback, and the decisive insight (vibration level) is generic rather than specific to CWRU. Part~II addresses this directly: HAUST-LDV was published after the LLM's training cutoff, and the networks it wrote work there with no labels. It is one dataset, though, and more such targets are needed.
+
+\paragraph{One clean transfer target.} The transfer result rests on one clean dataset, a precision laboratory rig at a single speed, plus an exploratory pilot. The geometry used for HAUST-LDV is the nominal catalogue geometry, because the dataset does not state it. Industrial machines with variable speed and background noise remain to be tested.
+
+\paragraph{The healthy baseline.} Three of the networks need to know how much the new machine vibrates when it is healthy. We consider this fair, because any condition-monitoring programme records it, and we gave the same information to the CNN. It is still information about the new machine, and a strictly zero-shot reading should use the rows without baseline in Table~\ref{tab:transfer}.
+
+\paragraph{One draw, one task, one LLM.} The gradient baselines were run with five seeds and, on Test~1, with five different draws of the twenty cases (Appendix, Table~\ref{tab:draws}). The LLM saw one draw, because each iteration is reasoning work, not a function call. We cannot yet say how much the result depends on which twenty windows were drawn.
+
+\paragraph{Not an automated loop.} The edits were written in a working session, with the reports saved but not the full transcript, and with analysis tools that the LLM gained between phases (as recorded in the phase~B protocol). An automated loop with a fixed prompt and logged transcripts would make the result easier to audit and to repeat.
+
+\paragraph{Pre-registration by commits.} Commit timestamps are set by the author's machine. The repository was created public on GitHub on 5 November 2026 and every commit of this experiment was pushed that day, so the order of steps is public, but a third-party registry would be a stronger guarantee.
+
+\paragraph{Why not simply ask the LLM to classify?} Because the result should run on the machine without it. The edited network is a handful of fixed layers (filters, a Fourier projection and comparisons); it runs on a CPU, keeps no data and needs no network connection. We did not measure latency or the cost of the LLM sessions, and a fair comparison with in-context classification by the LLM is missing.
+
+\paragraph{Where this will not work.} The method needs a phenomenon that someone can describe: frequencies, levels, exclusions. Where no expert can explain what separates the classes, there is nothing for the LLM to write, and training remains the tool.
+
+\section{Related work}\label{sec:related}
+
+\paragraph{Weight-space programming.} Takehi et al.\ \cite{takehi2026} showed that a frontier LLM can read, repair and write the weights of other networks, and edited Qwen3.5-0.8B to remove a reasoning loop. They framed weight edits as removing obstacles, not adding abilities. Several works posted in November 2026, concurrently with ours, report adding abilities. WeightCode \cite{weightcode} has an LLM write programs that install new computations into trained networks for language, navigation and vision, selected with evaluation feedback. Rivadeneira Quintero \cite{dontrain} grafts exact algorithms into pretrained language models, leaving their other outputs unchanged; our companion repository does the same on a 15M-parameter model \cite{handwritten}. Skianis and Likas \cite{skianis} write in-context examples into the weights of a language model and match fine-tuning. Closest to us in spirit, Varam et al.\ \cite{varam} apply weight-space programming to EEG and ECG classifiers: an LLM given five practice subjects writes a network that matches gradient training with several times more subjects. WeightLoop \cite{weightloop} turns experimental feedback into persistent weight corrections for scientific predictors, and Physics2Weight \cite{physics2weight} writes networks that solve partial differential equations from the equations themselves. A sceptical study \cite{sceptic} finds that some reading results are better explained by local arithmetic and priors about public datasets than by reasoning about the weights, a caution that applies to our CWRU results too. Relative to this work, ours is the first, to our knowledge, on industrial condition monitoring, with a deployed network, a fault class at 0\pct, a comparison against gradient descent on exactly the same examples, and a test of whether the result transfers to other machines, including one published after the LLM's training cutoff.
+
+\paragraph{Compiling knowledge into weights.} Tracr \cite{tracr} compiles symbolic programs into transformer weights; hypernetworks \cite{hypernetworks} learn to generate weights, which requires training the generator; model editing methods such as ROME \cite{rome} change specific facts with a fixed algorithm. Here the ``compiler'' is a general LLM that reasons in natural language and physics.
+
+\paragraph{LLMs as optimizers.} LLMs can improve candidate solutions from feedback \cite{opro}. The difference here is that the object being improved is the weights of a separate network, and the improvement must come from an argument, not from scoring candidates.
+
+\paragraph{Bearing diagnosis.} Envelope analysis and its refinements are the classical tools \cite{randall2011}. Generalising data-driven diagnosis across operating conditions and datasets is a recognised challenge \cite{tao2024}; recent LLM-based approaches train a fault classifier and feed its features to a language model fine-tuned on many datasets \cite{bearllm}, whereas here nothing is trained and the LLM is absent at run time. Smith and Randall's benchmark on CWRU \cite{smith2015} is the reference for which recordings are diagnosable, and it reports the difficulty with ball faults that motivated this work.
+
+\section{Conclusion}
+
+A deployed network that could not see ball faults learned to see them from twenty examples, without being trained. The LLM that edited it did what a good technician does: it noticed that the machine was louder, checked that no race defect explained the noise, and blamed the ball. On recordings nobody had inspected, the result matched gradient descent on the same examples.
+
+The more consequential finding came when we took everything to other machines. What the LLM wrote, being physics, kept working on a machine it had never seen, from a dataset published after its training cutoff; what gradient descent learned from the same twenty examples did not, and fine-tuning even damaged the transferable network it started from. If this holds on more machines, it changes the economics of condition monitoring: a fix written once could be rolled out to a fleet by changing a bearing geometry, instead of collecting failures on every machine. The evidence is still narrow: one task family, one LLM, one clean transfer target. The next steps are more machines, several draws of the twenty cases, an automated and fully logged loop, and a second LLM.
+
+\section*{Reproducibility}
+Code, protocols, frozen weights with SHA-256 hashes, failure reports, the three edits with their reasoning, and all result files are in the repository, archived at \href{https://doi.org/10.5281/zenodo.24713965}{doi:10.5281/zenodo.24713965}. \texttt{scripts/get\_data.sh} downloads the data; the script \texttt{final\_eval\_B.py} in \texttt{experiments/\allowbreak 04\_online\_weight\_learning} reproduces Table~\ref{tab:main} in about 90 seconds on two CPU cores, and \texttt{pilot\_vit.py} and \texttt{eval\_haust.py} in \texttt{experiments/\allowbreak 05\_cross\_machine} reproduce Table~\ref{tab:transfer}.
+
+\section*{Use of AI}
+The networks, weight edits and analyses in this work were produced by Claude Opus 5.5 (Anthropic) in research sessions designed and directed by the author; that is the object of study. The manuscript was drafted with the assistance of Claude and reviewed and edited by the author, who takes full responsibility for its content.
+
+\begin{thebibliography}{99}\small
+\bibitem{takehi2026} R.~Takehi, J.~Teoh, A.~Zhang, O.~Khattab. Sparks of weight-space programming: LLMs can natively read \& write neural network weights. Blog post, 2 November 2026. \url{https://rikiyat.github.io/blog/weight-space-programming/}
+\bibitem{weightcode} B.~Li et al. WeightCode: Installing new capabilities into neural networks via weight-space programming. arXiv:2611.25476, 2026.
+\bibitem{dontrain} S.~Rivadeneira Quintero. Don't train it, write it: An AI agent writes new capabilities into language model weights. arXiv:2611.28483, 2026.
+\bibitem{skianis} K.~Skianis, A.~Likas. Weight-space programming writes in-context learning and matches fine-tuning in language models. arXiv:2611.26841, 2026.
+\bibitem{varam} D.~Varam, T.~Aminosharieh Najafi, D.~Atienza. Mixed signals: Weight-space programming for EEG and ECG. arXiv:2611.13758, 2026.
+\bibitem{weightloop} M.~Li et al. WeightLoop: Weight-space programming with experimental feedback. arXiv:2611.07319, 2026.
+\bibitem{physics2weight} S.~Sato, T.~Shimada, K.~Murasaki, T.~Sano. Physics2Weight: Direct neural network architecture and weight generation from physical laws using large language models. arXiv:2611.12954, 2026.
+\bibitem{sceptic} N.~S.~Ahmed. Can an LLM actually reason and program about neural network's weights or is it just memorization on steroids? Exploring ``weight-space programming''. arXiv:2611.08070, 2026.
+\bibitem{handwritten} R.~Vetere. Handwritten weights: Writing new capabilities into a pretrained language model by hand. Software and preprint, 2026. \href{https://doi.org/10.5281/zenodo.24713988}{doi:10.5281/zenodo.24713988}
+\bibitem{cwru} Case Western Reserve University Bearing Data Center. \url{https://engineering.case.edu/bearingdatacenter}
+\bibitem{cwrunumpy} S.~Rigas. CWRU Bearing NumPy: the CWRU bearing dataset in NumPy format. \url{https://github.com/srigas/CWRU_Bearing_NumPy}
+\bibitem{smith2015} W.~A.~Smith, R.~B.~Randall. Rolling element bearing diagnostics using the Case Western Reserve University data: A benchmark study. \emph{Mechanical Systems and Signal Processing} 64--65:100--131, 2015.
+\bibitem{randall2011} R.~B.~Randall, J.~Antoni. Rolling element bearing diagnostics---A tutorial. \emph{Mechanical Systems and Signal Processing} 25(2):485--520, 2011.
+\bibitem{iso20816} ISO 20816-1:2016. Mechanical vibration --- Measurement and evaluation of machine vibration --- Part 1: General guidelines.
+\bibitem{tao2024} L.~Tao, H.~Liu, G.~Ning, W.~Cao, B.~Huang, C.~Lu. LLM-based framework for bearing fault diagnosis. arXiv:2411.02718, 2024.
+\bibitem{bearllm} H.~Peng, J.~Liu, J.~Du, J.~Gao, W.~Wang. BearLLM: A prior knowledge-enhanced bearing health management framework with unified vibration signal representation. arXiv:2408.11281, 2024.
+\bibitem{vit} Vellore Institute of Technology. SpectraQuest dataset, MB ER-10K bearings, 12.8~kHz. Zenodo, 2026. \href{https://doi.org/10.5281/zenodo.20483718}{doi:10.5281/zenodo.20483718}
+\bibitem{haust} HAUST-LDV bearing dataset: vibration signals of rolling bearings under multiple fault types acquired by non-contact laser Doppler vibrometry. Mendeley Data, v1, 5 August 2026. \href{https://doi.org/10.17632/3d5kcz83ny.1}{doi:10.17632/3d5kcz83ny.1}
+\bibitem{tracr} D.~Lindner et al. Tracr: Compiled transformers as a laboratory for interpretability. NeurIPS 2023. arXiv:2301.05062.
+\bibitem{hypernetworks} D.~Ha, A.~Dai, Q.~V.~Le. HyperNetworks. arXiv:1609.09106, 2016.
+\bibitem{rome} K.~Meng, D.~Bau, A.~Andonian, Y.~Belinkov. Locating and editing factual associations in GPT. NeurIPS 2022. arXiv:2202.05262.
+\bibitem{opro} C.~Yang et al. Large language models as optimizers. ICLR 2024. arXiv:2309.03409.
+\end{thebibliography}
+
+\appendix
+\section{Earlier experiments in the project}\label{app:zero}
+
+\paragraph{Networks written with no data.} Before the experiment above, the same LLM wrote networks from domain knowledge alone, each frozen and hashed before its data was loaded, for four tasks: vibration, images, phone sensors and speech. All beat chance clearly (Table~\ref{tab:zero}). Used as a starting point for gradient training with one example per class, the written network added 7 to 26 points over the same model started from scratch; with 5 or 20 examples per class the advantage disappeared, except on bearings tested at an unseen speed, where it remained at 8--10 points even with all the data.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Task & Modality & Classes & Chance & Written network, 0 examples\\
+\midrule
+CWRU bearings & vibration & 4 & 25\pct & 58.5\pct\\
+Digits $8\times8$ & image & 10 & 10\pct & 60.1\pct\\
+UCI HAR & phone sensors & 6 & 16.7\pct & 60.5\pct\\
+FSDD & speech & 10 & 10\pct & 47.0\pct\\
+\bottomrule
+\end{tabular}
+\caption{Networks written from knowledge alone, single blind evaluation (balanced accuracy).}
+\label{tab:zero}
+\end{table}
+
+\paragraph{Smaller LLMs.} The same written prompt was given to Qwen2.5-Instruct models from 0.5B to 14B parameters (official weights, hash-verified), three samples each. None of the 15 responses produced a network that runs; only the 14B model named the fault frequencies, with wrong formulas. The comparison is not like for like (the frontier LLM worked in a session with tools, the small models answered once without them), so we report it only as evidence that the task is not trivial.
+
+\section{Robustness of the gradient baselines}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Method (Test 1) & Same draw, 5 seeds & 5 draws $\times$ 5 seeds\\
+\midrule
+Written network + gradient fine-tuning & 92.9 $\pm$ 0.1 & 93.6 $\pm$ 0.7\\
+Linear probe on envelope spectrum & 84.4 $\pm$ 1.3 & 81.7 $\pm$ 4.6\\
+CNN from scratch & 81.4 $\pm$ 1.5 & 78.3 $\pm$ 4.8\\
+\bottomrule
+\end{tabular}
+\caption{Balanced accuracy (\%) on Test~1 with the original draw of twenty cases and with five different draws. The LLM was run on the original draw only.}
+\label{tab:draws}
+\end{table}
+
+\end{document}

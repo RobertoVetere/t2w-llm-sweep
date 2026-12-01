@@ -1,0 +1,348 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\definecolor{llm}{HTML}{257DE0}
+\newcommand{\pct}{\,\%}
+
+\title{\textbf{Escrito, no entrenado: un LLM enseña a un detector de averías desplegado\\con 20 casos, y lo que escribe funciona en máquinas que nunca ha visto}}
+\author{Roberto Vetere\\ \small Investigador independiente, Valencia, España\\
+\small \texttt{github.com/RobertoVetere/t2w-llm-sweep}\quad
+\small DOI: \href{https://doi.org/10.5281/zenodo.24713965}{10.5281/zenodo.24713965}}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Una pequeña red neuronal vigila la vibración de un rodamiento. Detecta las averías de las pistas, pero es ciega a las de las bolas: no detecta ninguna, el 0\pct. Llegan veinte ejemplos etiquetados. En lugar de entrenar con ellos, un modelo de lenguaje grande (Claude Opus 5.5) lee informes de fallos, examina los casos y reescribe los pesos de la red razonando, sin descenso de gradiente, sin optimizador y sin búsqueda automática. En una prueba limpia, con otra frecuencia de muestreo y un tamaño de avería no visto, la red editada alcanza un 85,5\pct{} de exactitud equilibrada y detecta el 79\pct{} de las averías de bola sin falsas alarmas, el mismo acierto que el ajuste por gradiente con los mismos veinte casos. Después llevamos todos los métodos a otra máquina sin ninguna de sus etiquetas, cambiando solo la geometría del rodamiento, la velocidad del eje y una línea base de vibración sana. En HAUST-LDV, un conjunto de datos publicado después de la fecha de corte de entrenamiento del LLM (otro laboratorio, otro rodamiento y otro sensor), las redes escritas por el LLM alcanzan un 91,3--93,9\pct, mientras que los tres métodos entrenados por gradiente con los veinte casos se quedan en un 23,6--78,9\pct{} y dan falsas alarmas en la mayoría de las ventanas sanas. El ajuste por gradiente llega a estropear la red de la que parte, que pasa del 93,9\pct{} al 78,9\pct. Un piloto exploratorio en una segunda máquina muestra el mismo orden a un nivel más bajo (64,0\pct{} frente a un máximo de 33,7\pct). Lo que se transfiere es sobre todo la física que escribió el LLM: en HAUST-LDV, la mejor es la red que escribió sin ningún dato. Cada protocolo se guardó en un repositorio público antes de su evaluación. La evidencia abarca una familia de tareas, un LLM y una sola máquina de destino limpia; explicamos qué demuestra y qué no.
+\end{abstract}
+
+\section{Introducción}
+
+Esta situación es muy común en la industria. Hay un modelo desplegado en una máquina. Funciona, casi siempre. Un día se le escapa un tipo de avería, y alguien reúne unos pocos ejemplos etiquetados. Reentrenar con un puñado de ejemplos es arriesgado: el modelo puede limitarse a memorizarlos, y la siguiente máquina, o la misma tras cambiar un sensor, se verá distinta. Conseguir más averías es lento y caro, porque las averías, por definición, son raras.
+
+Un experto humano en esa situación no aplica descenso de gradiente. Mira los pocos casos, recuerda la física y ajusta una regla. Este artículo se pregunta si un modelo de lenguaje grande (LLM) puede hacer de ese experto, con una diferencia: en lugar de dar un consejo, escribe su conocimiento directamente en los pesos de la red desplegada, que después funciona sola, sin el LLM.
+
+Es una forma de lo que Takehi et al.\ llamaron \emph{programación en el espacio de pesos} (\emph{weight-space programming}): un LLM de propósito general que lee y escribe los pesos de otra red en lugar de dejarlos en manos de un optimizador \cite{takehi2026}. Sus ediciones eliminaban obstáculos en modelos que ya tenían la capacidad, y con Gemma~3 270M no encontraron una mejora comparable; quedó abierta la pregunta de si una edición podía \emph{añadir} una capacidad ausente. En el mes transcurrido desde entonces, varios grupos han publicado que sí, en distintos escenarios \cite{weightcode,dontrain,skianis,varam,weightloop,physics2weight}; los comentamos en la sección~\ref{sec:related}. Nuestro escenario es más estrecho y, creemos, más cercano a la práctica: una red pequeña ya desplegada, una señal industrial, una clase de avería que no ve en absoluto, veinte ejemplos y una prueba que cambia las condiciones de adquisición.
+
+\paragraph{Qué hicimos, en un párrafo.} La red desplegada (\emph{v1}) la escribió el propio LLM a partir de la física de los rodamientos, sin ningún dato (sección~\ref{sec:v1}). Detecta averías de pista interior y exterior y nunca da una falsa alarma, pero detecta el 0\pct{} de las averías de bola. Le dimos al LLM veinte ventanas de vibración etiquetadas. En una primera fase leyó informes de fallos generados automáticamente y editó dos veces la cabeza de decisión de la red. En una segunda fase pudo analizar las señales en crudo de esos mismos veinte casos y reescribió la red. En ningún momento se entrenó, ajustó o buscó nada de forma automática. Después evaluamos una sola vez, con grabaciones que nunca había visto. Por último, llevamos el resultado, y los mismos tres métodos entrenados por gradiente con los mismos veinte casos, a otras dos máquinas de otros laboratorios, sin ninguna de sus etiquetas, para ver cuáles siguen funcionando.
+
+\paragraph{Aportaciones.}
+\begin{itemize}
+\item Se instala, solo razonando, una capacidad que no existía (detectar averías de bola, 0\pct): en una prueba limpia se detecta el 79\pct{} de las averías de bola, sin falsas alarmas en las ventanas sanas.
+\item En esa prueba limpia, el resultado iguala al ajuste por gradiente con exactamente los mismos veinte casos (85,5\pct{} frente a 85,5\pct{} de exactitud equilibrada) y supera con claridad a los métodos que solo aprenden de los casos (una CNN, 62,8\pct; una corrección lineal, 69,4\pct), que se hunden cuando cambia la frecuencia de muestreo.
+\item La red editada se puede leer entera: cada peso sale de una fórmula o de un argumento físico explícito, escrito en el código junto al razonamiento que lo produjo.
+\item Lo que escribió el LLM se transfiere a otra máquina y lo que aprendió el gradiente, no. En un conjunto de datos publicado después de la fecha de corte del LLM, las redes escritas por el LLM alcanzan un 91,3--93,9\pct{} sin etiquetas de esa máquina; los métodos entrenados por gradiente, un 23,6--78,9\pct, con falsas alarmas en la mayoría de las ventanas sanas.
+\item Todos los protocolos se preregistraron mediante commits en un repositorio público, incluida la prueba de transferencia, que se guardó antes de descargar sus datos.
+\end{itemize}
+
+\section{Escenario}\label{sec:setting}
+
+\subsection{Datos}
+Usamos el conjunto de rodamientos de la Case Western Reserve University (CWRU) \cite{cwru}, la referencia pública estándar para diagnosticar rodamientos por vibración \cite{smith2015}, a través de una copia en NumPy de los ficheros originales \cite{cwrunumpy}. Un motor mueve un eje apoyado en un rodamiento rígido de bolas SKF~6205. Se mecanizaron pequeños defectos (de 7, 14, 21 y 28 milésimas de pulgada) en la pista interior (IR), en una bola (B) o en la pista exterior (OR), y un acelerómetro registró la vibración a cuatro velocidades del eje, de 1730 a 1797~rpm. Cortamos las señales en ventanas de 0,5~s sin solapamiento. La tarea es clasificar cada ventana como sana, IR, B u OR. Damos la \emph{exactitud equilibrada}, la media de los aciertos por clase, así que el azar es el 25\pct.
+
+Merece la pena un párrafo para explicar por qué las averías de bola son difíciles, porque de ahí sale todo lo demás. Un defecto en una pista lo golpean todas las bolas que pasan por encima, a un ritmo regular fijado por la geometría y la velocidad: las frecuencias de paso de bola BPFO (pista exterior) y BPFI (pista interior). El diagnóstico clásico busca esos ritmos en la \emph{envolvente} de la vibración \cite{randall2011}. Una bola dañada, en cambio, gira sobre sí misma mientras rueda, así que su defecto solo golpea una pista cuando por casualidad queda de cara a ella, y su firma (la frecuencia de giro de la bola, BSF) es débil e irregular. En CWRU en concreto, muchas averías de bola no se pueden diagnosticar con análisis de envolvente; es una de las conclusiones del estudio de referencia de Smith y Randall \cite{smith2015}.
+
+\subsection{La red desplegada}\label{sec:v1}
+La red de partida se escribió antes de este experimento, dentro del mismo proyecto, sin ningún dato. El LLM solo recibió la frecuencia de muestreo, la velocidad del eje, la geometría del rodamiento y la instrucción de fijar cada peso a partir de la física. Produjo una red estándar de PyTorch (convoluciones, ReLU, \emph{pooling}, capas lineales) que implementa un análisis de envolvente: filtros pasa banda, rectificación, una proyección de Fourier de la envolvente y plantillas que buscan las frecuencias de avería de cada clase, escaladas con la velocidad del eje. Todos los pesos salen de fórmulas. Antes de cargar ninguna señal se guardaron en git el protocolo y el SHA-256 de los pesos.
+
+Sobre las 947 ventanas del lado de accionamiento a 48~kHz, esta \emph{v1} obtuvo un 58,5\pct{} de exactitud equilibrada en una única evaluación ciega, con 0 falsas alarmas en 70 ventanas sanas. Como comparación, una CNN 1D entrenada con un ejemplo por clase sacó un 56,9\pct, y con cinco por clase un 77,0\pct{} (apéndice~\ref{app:zero}). Su punto débil estaba claro: prácticamente no detectaba averías de bola. En todo el artículo, ``desplegada'' describe el escenario que simulamos: v1 hace el papel de la red en servicio. No se instaló nada en una máquina real.
+
+\subsection{Feedback y pruebas}
+\begin{description}[leftmargin=1em,style=nextline]
+\item[Feedback (lo único de lo que se aprende).] Cinco ventanas por clase, veinte en total, sorteadas con una semilla fija entre las dos velocidades \emph{más lentas}, 1730 y 1750~rpm, a 48~kHz.
+\item[Prueba 1.] Todas las ventanas (387) de las dos velocidades \emph{más rápidas}, 1772 y 1797~rpm, a 48~kHz (30 sanas, 77 IR, 90 B, 190 OR). Las velocidades no coinciden con las del feedback.
+\item[Prueba 2, limpia.] Otras grabaciones de la misma máquina a 1772 y 1797~rpm, adquiridas a 12~kHz: 630 ventanas (30 sanas, 160 IR, 160 B, 280 OR), con averías de 28 milésimas, un tamaño que no aparece en el feedback. Todas las clases pasan por la misma cadena (paso bajo a 6~kHz y remuestreo a 48~kHz) para que las redes las reciban en su formato original. Las ventanas sanas son las grabaciones sanas de la prueba~1 pasadas por esa cadena, porque en el conjunto de datos las grabaciones sanas solo existen a 48~kHz. Nadie, ni persona ni LLM, miró la prueba~2 antes de la evaluación final.
+\end{description}
+La prueba~2 existe porque la prueba~1 dejó de ser limpia durante el experimento: tras la primera fase ya se había visto el acierto de la iteración~2 en la prueba~1. La prueba~2 se definió, y su cargador se guardó en git, antes de empezar la segunda fase.
+
+\subsection{Las reglas}
+Solo hay una cosa prohibida: \emph{entrenar}. Es decir, nada de descenso de gradiente, optimizadores, ajustes por mínimos cuadrados, búsquedas automáticas que puntúen parámetros candidatos sobre el feedback, ni copiar ejemplos (o medias de ejemplos) en los pesos. Todo lo demás está permitido: el LLM puede leer informes, analizar las veinte señales con cualquier herramienta que programe y cambiar cualquier peso, siempre que cada valor salga de una fórmula o de un razonamiento escrito a su lado en el código.
+
+Cada paso se guardó en git antes de evaluarlo: el protocolo antes de generar el primer informe, cada edición junto con el informe en el que se basó, y los scripts de evaluación final antes de ejecutarlos. Los resultados se evaluaron una sola vez. Cuando algo se cambió después de ver un resultado, se publicó como versión nueva junto a la anterior, nunca en su lugar.
+
+\section{Parte I: el bucle de edición}\label{sec:loop}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=6mm and 3.5mm, every node/.style={font=\footnotesize},
+  box/.style={draw=black!60,rounded corners=2pt,align=center,minimum height=9mm,inner sep=4pt,fill=white},
+  arr/.style={-{Latex[length=2mm]},black!70}]
+\node[box] (net) {Red\\desplegada};
+\node[box,right=of net] (rep) {Informe de fallos\\sobre 20 casos};
+\node[box,right=of rep,draw=llm,thick] (llm) {El LLM lee\\y razona};
+\node[box,right=of llm] (edit) {Edición como código,\\razones en comentarios};
+\node[box,right=of edit,fill=black!5] (commit) {commit\\en git};
+\node[box,left=7mm of net] (test) {Evaluación\\final única};
+\draw[arr] (net) -- (rep); \draw[arr] (rep) -- (llm); \draw[arr] (llm) -- (edit); \draw[arr] (edit) -- (commit);
+\draw[arr] (commit.south) -- ++(0,-5mm) -| node[pos=0.25,below,font=\footnotesize]{red nueva, siguiente iteración} (net.south);
+\draw[arr,dashed] (net) -- (test);
+\end{tikzpicture}
+\caption{El bucle de edición. Ningún paso calcula un gradiente ni puntúa pesos candidatos. Las pruebas se tocan una sola vez, al final.}
+\label{fig:loop}
+\end{figure}
+
+El bucle se muestra en la figura~\ref{fig:loop}. Tuvo dos fases. Las ediciones las hizo el LLM dentro de una sesión de trabajo, no mediante un bucle automático por API; los informes que leyó están guardados en el repositorio, así que consta la información en la que se basó cada edición.
+
+\paragraph{Fase A: editar la cabeza (iteraciones 1 y 2).} Un script generó un informe de fallos de v1 sobre los veinte casos: la matriz de confusión, las puntuaciones internas de la red por clase y banda de frecuencia, y los picos más fuertes del espectro de envolvente, expresados como múltiplos de la velocidad del eje. Mostraba tres cosas. Tres de las cinco ventanas de pista interior se escapaban, aunque su línea BPFI aparecía con claridad en las cinco (z robusto $\approx 5{,}7$): v1 promediaba la fundamental con armónicos y bandas laterales más débiles, y eso la diluía por debajo del umbral. La línea de bola, BSF, no aparecía en ninguna ventana de bola. Lo que sí mostraban las ventanas de bola era una modulación suave y ancha en la banda de 1--3~kHz y un leve rastro a la frecuencia de la jaula (FTF), el ritmo al que una bola dañada entra en la zona de carga.
+
+La iteración~1 reescribió tres puntuaciones de clase. IR y OR pasaron a apoyarse en su línea fundamental, con un pequeño refuerzo de los armónicos. Se escribió desde cero una puntuación nueva para la bola: una ventana es de bola si hay impactos modulados en 1--3~kHz y modulación al ritmo de la jaula, pero ninguna línea de pista domina. La iteración~2 leyó un informe, ventana a ventana, de los errores de la iteración~1 y corrigió dos de ellos con física. Los impactos de pista interior salen modulados a la velocidad del eje, porque la pista interior gira con él; por eso una línea $1\times$ fuerte pasó a ser evidencia a favor de IR y en contra de B. Y una línea BPFI solo cuenta si sobresale claramente ($z>2{,}5$). Quedaron dos errores en el feedback (una ventana de bola con una línea BPFO fuerte y una de pista exterior casi sin ella), que se dejaron sin forzar, con una nota en el código: corregirlos exigiría reglas ad hoc que no generalizarían.
+
+En la prueba~1, la detección de bola subió del 0\pct{} al 42\pct{} y después al 43\pct{} (tabla~\ref{tab:main}). Un avance real, pero la red seguía sin ver la mayoría de las averías de bola, y la razón era estructural: v1 normaliza cada espectro, así que su cabeza no puede saber \emph{cuánto} vibra la máquina.
+
+\paragraph{Fase B: mirar los casos en crudo (iteración 3).} En la segunda fase, el LLM recibió las señales en crudo de los mismos veinte casos y pudo analizarlas con cualquier herramienta que programara (curtosis espectral, cepstrum, estadísticos por banda). Podía reescribir la red entera, con un máximo de dos iteraciones más. El protocolo de esta fase se guardó en git antes de empezar el análisis. Ese análisis está guardado, y su observación clave se resume en una línea:
+
+\begin{quote}
+\emph{Las cinco ventanas sanas vibran con un valor eficaz (RMS) de 0,063--0,065~g. Las quince averiadas vibran a 0,14~g o más.}
+\end{quote}
+
+Es lo primero que comprueba un técnico de mantenimiento (normas de severidad de vibración como la ISO~20816 \cite{iso20816} se basan en ello), y v1 lo tiraba al normalizar. La iteración~3 es una red nueva con dos canales. El primero mide el nivel global de vibración $A$, la media del valor absoluto de la señal por debajo de 5,5~kHz. El segundo busca líneas de pista en la envolvente de una sola banda, 2--5~kHz. Los dos se limitan a frecuencias presentes en ambas pruebas, una decisión que el código justifica por el ancho de banda de 6~kHz de la prueba~2, conocido por su protocolo y no por sus datos. La regla de decisión, escrita con ReLU y capas lineales, se lee como la lista de comprobación de un técnico:
+\begin{itemize}
+\item una línea BPFI clara indica pista interior; una línea BPFO clara (con su segundo armónico), pista exterior;
+\item si la máquina vibra más que una sana y \emph{ninguna} línea de pista lo explica, la culpa es de la bola;
+\item en otro caso, sana.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{fig/feedback_map_es.pdf}
+\caption{Los veinte casos del feedback vistos por la iteración~3. Las ventanas sanas quedan muy a la izquierda: toda avería vibra más. Las averías de pista muestran una línea de pista fuerte; las de bola vibran pero no muestran ninguna, así que se diagnostican por exclusión (zona sombreada bajo la línea horizontal). La línea vertical es el nivel de alarma $A_0$ elegido por el LLM. Los dos casos rodeados son las ventanas del feedback en las que falla la iteración~3, y que el LLM decidió no forzar: una ventana de bola con una línea BPFO fuerte y una de pista exterior casi sin ella.}
+\label{fig:map}
+\end{figure}
+
+Dos números de esta regla los eligió el LLM después de mirar los veinte casos (figura~\ref{fig:map}). El nivel de alarma $A_0 = 0{,}075$~g queda entre la ventana sana que más vibra (0,047) y la avería que menos (0,114), a unas 1,6 veces el nivel sano, lo que el LLM justificó como una relación de alarma típica sobre una línea base sana. La pendiente $K=80$ hace que el término de severidad se sature hacia el nivel de la avería más leve. Son los únicos dos valores fijados mirando los datos. Se fijaron por inspección, como un técnico fija un umbral de alarma, no mediante ningún procedimiento que puntuara alternativas; volvemos sobre ello en la sección~\ref{sec:discussion}. Como en cada iteración, se generó un informe de fallos de la iteración~3 sobre el feedback y se guardó en git junto con la red: 18 aciertos de 20, con los dos errores rodeados en la figura~\ref{fig:map}. El LLM declaró que no hacía falta una cuarta iteración, porque los errores restantes no tenían una explicación física que corregir. En ese momento no se había evaluado ninguna de las dos pruebas.
+
+\section{Parte I: resultados}\label{sec:results}
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+& & \multicolumn{2}{c}{Exactitud equilibrada (\%)} & \multicolumn{2}{c}{Averías de bola detectadas (\%)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Método (todos con los mismos 20 casos) & Gradiente & Prueba 1 & \textbf{Prueba 2 (limpia)} & Prueba 1 & Prueba 2\\
+\midrule
+Red desplegada v1 (sin feedback) & -- & 60,6 & 59,4 & 0 & 2\\
+\addlinespace
+CNN desde cero & sí & 81,4 $\pm$ 1,5 & 62,8 $\pm$ 3,4 & 46 & 42\\
+Corrección lineal sobre el espectro de envolvente & sí & 84,4 $\pm$ 1,3 & 69,4 $\pm$ 0,8 & 97 & 94\\
+Red escrita + ajuste por gradiente & sí & \textbf{92,9} $\pm$ 0,1 & \textbf{85,5} $\pm$ 0,1 & 86 & 87\\
+\addlinespace
+\textcolor{llm}{LLM, iteración 1} (edita la cabeza) & \textbf{no} & 81,0 & -- & 42 & --\\
+\textcolor{llm}{LLM, iteración 2} (edita la cabeza) & \textbf{no} & 82,9 & 77,2 & 43 & 47\\
+\textcolor{llm}{LLM, iteración 3} (reescribe la red) & \textbf{no} & 91,7$^{\dagger}$ & \textbf{85,5} & 83 & 79\\
+\bottomrule
+\end{tabular}}
+\caption{Resultados. Métodos por gradiente: media $\pm$ desviación típica con 5 semillas de entrenamiento sobre los mismos 20 casos. Ninguna red editada por el LLM da falsas alarmas (0 de 30 ventanas sanas en ambas pruebas). La iteración~1 solo se evaluó en la fase~A, antes de que existiera la prueba~2. $^{\dagger}$No es limpia: los resultados de la iteración~2 en la prueba~1 se habían visto antes de escribir la iteración~3.}
+\label{tab:main}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/clean_test_es.pdf}
+\caption{Prueba limpia (prueba~2: otras grabaciones, 12~kHz, un tamaño de avería no visto). Izquierda: exactitud equilibrada en cuatro clases. Derecha: porcentaje de averías de bola detectadas. Los métodos por gradiente se entrenan con los mismos veinte casos que usó el LLM. La línea de puntos marca el azar (25\pct).}
+\label{fig:clean}
+\end{figure}
+
+La tabla~\ref{tab:main} y la figura~\ref{fig:clean} recogen los resultados. Cuatro observaciones.
+
+\paragraph{La capacidad que faltaba quedó instalada.} La red desplegada no detectaba ninguna avería de bola; tras la iteración~3 detecta el 83\pct{} en la prueba~1 y el 79\pct{} en la prueba~2, la limpia. No se entrenó nada.
+
+\paragraph{Iguala al gradiente con los mismos datos.} En la prueba limpia, la iteración~3 saca un 85,5\pct; el ajuste por gradiente de la red escrita con los mismos veinte casos, un 85,5\pct{} $\pm$ 0,1. En la prueba~1, que no era limpia para la iteración~3, el ajuste va por delante (92,9 frente a 91,7). Lo leemos como un empate, no como una victoria.
+
+\paragraph{Los métodos que solo aprenden de los casos no aguantan el cambio de sensor.} La CNN y la corrección lineal funcionan razonablemente en la prueba~1 (81--84\pct), donde las grabaciones se parecen al feedback, y caen al 63\pct{} y al 69\pct{} en la prueba~2. La corrección lineal es un caso revelador: detecta el 94\pct{} de las averías de bola, pero clasifica mal el 64\pct{} de las de pista interior, así que su alto acierto en bola es en parte una tendencia a decir ``bola''. Los dos métodos que aguantan parten de conocimiento escrito por el LLM; uno le añade descenso de gradiente y el otro, razonamiento.
+
+\paragraph{Ninguna falsa alarma.} Ninguna red editada por el LLM dio una sola falsa alarma en las 30 ventanas sanas de ninguna de las dos pruebas, y la iteración~3 separa ventanas sanas y averiadas con un 100\pct{} de exactitud equilibrada en la prueba~1 y un 98\pct{} en la prueba~2. En mantenimiento esto importa: una alarma que salta en falso acaba apagada.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Tamaño de avería (milésimas de pulgada) & 0 (sana) & 7 & 14 & 21 & 28 (nunca vista)\\
+\midrule
+Clase correcta, iteración 3 (\%) & 100 & 97,5 & 62,5 & 89,5 & 51,3\\
+\bottomrule
+\end{tabular}
+\caption{Iteración~3 en la prueba limpia, por tamaño de avería. El tamaño de 28 milésimas no aparece en el feedback.}
+\label{tab:size}
+\end{table}
+
+La tabla~\ref{tab:size} desglosa la iteración~3 por tamaño de avería en la prueba limpia. Hay dos tamaños flojos. Las averías de 14 milésimas son también las que v1 casi nunca detectaba (un 2,5\pct{} en su evaluación ciega), así que la dificultad parece estar en estas grabaciones más que en la edición. Las de 28 milésimas, ausentes del feedback, se clasifican bien la mitad de las veces, el doble que el azar.
+
+\paragraph{Reproducción.} Al volver a ejecutar desde cero el script de evaluación guardado, en otra máquina, se reproducen exactamente todos los números de las redes del LLM y de los dos métodos por gradiente basados en la cabeza. La CNN no es determinista (su desplazamiento temporal aleatorio usa un generador sin semilla); nuestra repetición dio un 64,8\pct{} $\pm$ 4,2 en lugar del 62,8\pct{} $\pm$ 3,4, lo que no cambia ninguna conclusión. La comprobación con 5 sorteos de la tabla~\ref{tab:draws} (apéndice) sale del script de la fase~A, que comparte el código de la CNN; no la repetimos.
+
+\section{Parte II: llevarlo a otra máquina}\label{sec:transfer}
+
+En la industria, un arreglo vale mucho más si se puede extender a otras máquinas. Ahí es donde suelen fallar los modelos aprendidos de datos: en diagnóstico de rodamientos, los métodos anteriores suelen necesitar readaptar sus rasgos o reentrenar sus redes para cada conjunto de datos nuevo, y generalizar entre condiciones y conjuntos de datos es un problema abierto reconocido \cite{tao2024}. Las respuestas actuales entrenan con muchos conjuntos de datos a la vez \cite{bearllm}. Nosotros hicimos una pregunta más sencilla: lo que escribió el LLM en la parte~I, ¿sirve en una máquina que nunca ha visto, sin ninguna etiqueta de esa máquina?
+
+\paragraph{Qué cambia y qué no.} Cuando un método pasa a una máquina nueva, solo cambia la física: la geometría del rodamiento, que fija las frecuencias de avería, y la velocidad del eje. No se edita ningún peso ni se entrena nada con la máquina nueva. Algunos métodos reciben además un dato que tiene cualquier programa de mantenimiento: cuánto vibra la máquina cuando está sana. La señal de la máquina nueva se reescala para que la mediana del nivel de vibración $A$ de sus ventanas sanas coincida con el nivel sano de CWRU (0,0466~g). Esto afecta a las redes que miran la señal en bruto (la iteración~3 y la CNN); v1 y los métodos por gradiente basados en la cabeza normalizan cada espectro, así que la línea base no les afecta.
+
+\paragraph{Los competidores.} Los mismos tres métodos entrenados por gradiente de la tabla~\ref{tab:main}, con los mismos veinte casos de CWRU y cinco semillas, se trasladan con las mismas reglas: las plantillas de frecuencias de avería que usan se recalculan para la nueva geometría y velocidad. La CNN se evalúa con y sin la línea base sana.
+
+\paragraph{Máquina 1, piloto: VIT.} Un banco SpectraQuest del Vellore Institute of Technology, publicado en Zenodo en junio de 2026 \cite{vit}: rodamientos de bolas MB ER-10K (8 bolas de 0,34~pulgadas y diámetro primitivo de 1,49~pulgadas, según el registro), un acelerómetro triaxial (usamos el eje vertical), 12,8~kHz remuestreados a 48~kHz, 1000, 1500 y 2000~rpm sin carga, 696 ventanas. Miramos estos resultados antes de escribir el protocolo de la prueba limpia, y la línea base se calculó con las mismas ventanas sanas que después se evaluaron, así que es un piloto exploratorio.
+
+\paragraph{Máquina 2, limpia: HAUST-LDV.} Una plataforma de ensayo de precisión de la Henan University of Science and Technology, publicada en Mendeley Data el 5 de agosto de 2026 (versión~1) \cite{haust}, después de la fecha de corte de entrenamiento del LLM, en junio de 2026. Se diferencia de CWRU en el laboratorio, el rodamiento (SKF 6206) y el sensor: un vibrómetro láser Doppler que mide velocidad, que convertimos en aceleración derivando. Tiene un rodamiento sano y picaduras en la pista interior, la pista exterior y el elemento rodante, con tres tamaños cada una, bajo dos cargas, grabadas durante 34~s a 48~kHz y 1804~rpm. El conjunto de datos no da la geometría del rodamiento, así que usamos los valores nominales de catálogo de un SKF 6206 (9 bolas de 3/8~pulgadas, diámetro primitivo $(30+62)/2 = 46$~mm). El primer cuarto de cada grabación sana se usa como línea base y no se evalúa, lo que deja 1326 ventanas de prueba (102 sanas y 408 por clase de avería).
+
+\paragraph{Protocolo.} El protocolo, las hipótesis y el script de evaluación se guardaron en el repositorio público antes de descargar ninguna señal de HAUST-LDV. Se fijaron dos hipótesis de antemano: (H1) la iteración~3 con línea base sana supera en exactitud equilibrada al mejor método entrenado por gradiente, y (H2) supera al azar por más de 10 puntos. Hizo falta una desviación, que se guardó en git antes de ejecutar la evaluación: los ficheros resultaron tener tres columnas, y la regla ``usar la última columna'' habría escogido una envolvente calculada por el instrumento en lugar de la señal, así que usamos la columna de la señal. La decisión se tomó mirando solo la cabecera de los ficheros.
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+& & \multicolumn{2}{c}{HAUST-LDV (limpia, tras la fecha de corte)} & \multicolumn{2}{c}{VIT (piloto)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Método (sin etiquetas de la máquina nueva) & Gradiente & Exactitud eq. (\%) & Falsas alarmas & Exactitud eq. (\%) & Falsas alarmas\\
+\midrule
+\textcolor{llm}{LLM, red escrita sin datos (v1)} & no & \textbf{93,9} & 19/102 & 37,9 & 15/203\\
+\textcolor{llm}{LLM, iteración 3 + línea base sana} & no & 91,3 & \textbf{0/102} & \textbf{64,0} & \textbf{0/203}\\
+\textcolor{llm}{LLM, iteración 3 sin línea base} & no & 57,1 & 101/102 & 46,9 & 203/203\\
+\addlinespace
+Red escrita + ajuste por gradiente & sí & 78,9 $\pm$ 0,2 & $\approx$85/102 & 33,7 $\pm$ 2,1 & $\approx$189/203\\
+Corrección lineal sobre el espectro de envolvente & sí & 42,3 $\pm$ 3,0 & $\approx$47/102 & 23,0 $\pm$ 0,8 & $\approx$189/203\\
+CNN & sí & 23,6 $\pm$ 3,3 & 102/102 & 23,7 $\pm$ 4,4 & $\approx$189/203\\
+CNN + línea base sana & sí & 37,9 $\pm$ 7,3 & $\approx$44/102 & 14,7 $\pm$ 10,6 & $\approx$164/203\\
+\bottomrule
+\end{tabular}}
+\caption{Transferencia a máquinas de otros laboratorios, sin etiquetas suyas. Métodos por gradiente: entrenados con los veinte casos de CWRU de la parte~I, media $\pm$ desviación típica con 5 semillas; sus falsas alarmas son la media de las semillas. El azar es el 25\pct. En HAUST-LDV se cumplen las dos hipótesis preregistradas.}
+\label{tab:transfer}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/transfer_es.pdf}
+\caption{Transferencia a otras máquinas sin etiquetas suyas. Izquierda y centro: exactitud equilibrada en la prueba limpia de HAUST-LDV y en el piloto de VIT; la línea de puntos marca el azar. Derecha: porcentaje de ventanas sanas de HAUST-LDV que dan una alarma. La CNN se muestra sin línea base sana; con ella, véase la tabla~\ref{tab:transfer}.}
+\label{fig:transfer}
+\end{figure}
+
+\paragraph{Resultados.} La tabla~\ref{tab:transfer} y la figura~\ref{fig:transfer} recogen los resultados. Se cumplen las dos hipótesis preregistradas. Cinco observaciones:
+
+\begin{enumerate}
+\item \textbf{En las dos máquinas, las redes del LLM, usadas como se pensaron, superan a todo lo que el gradiente aprendió con los mismos veinte casos.} En HAUST-LDV, v1 y la iteración~3 con línea base sana llegan al 91,3--93,9\pct; los métodos por gradiente, al 23,6--78,9\pct. En el piloto de VIT la diferencia es parecida a un nivel más bajo: 64,0\pct{} frente a un máximo de 33,7\pct.
+\item \textbf{El ajuste por gradiente estropea lo que se habría transferido.} El método ajustado parte de v1. Sola, v1 saca un 93,9\pct{} en HAUST-LDV; tras ajustarla con los veinte casos de CWRU, un 78,9\pct, y el porcentaje de ventanas sanas que dan alarma sube del 19\pct{} a cerca del 83\pct. Lo que aprendió de los datos de una máquina está mal para la otra.
+\item \textbf{Lo que se transfiere es sobre todo la física, no los veinte casos.} En HAUST-LDV la mejor red es v1, escrita sin datos. La iteración~3 elimina todas sus falsas alarmas, pero detecta menos averías de bola (65\pct{} frente a 94\pct) y se le escapa cerca de la mitad de los dos defectos de bola más grandes (43\pct{} a 0,8~mm y 52\pct{} a 1,0~mm). En el piloto de VIT, en cambio, la iteración~3 es mucho mejor que v1 (64,0\pct{} frente a 37,9\pct).
+\item \textbf{El nivel absoluto de vibración no se transfiere.} Sin línea base sana, la iteración~3 declara averiadas casi todas las ventanas sanas (57,1\pct). Con la línea base, que guarda cualquier programa de mantenimiento, no da ninguna falsa alarma en ninguna de las dos máquinas.
+\item \textbf{HAUST-LDV es un banco de laboratorio limpio.} Todas las redes construidas sobre la física del LLM (v1, la iteración~3 y v1 tras el ajuste) detectan allí el 100\pct{} de las averías de pista. El banco de VIT es más difícil: la iteración~3 solo detecta el 33\pct{} de sus averías de pista interior y el 24\pct{} de las de pista exterior, y casi todas las demás las clasifica como de bola.
+\end{enumerate}
+
+\section{Qué demuestra esto y qué no}\label{sec:discussion}
+
+\paragraph{¿Elegir dos umbrales mirando los datos es una forma de entrenar?} Creemos que no, pero es el punto más cercano a la línea, así que lo decimos claramente. El LLM eligió $A_0$ y $K$ examinando los veinte valores de $A$ y colocando un umbral entre dos grupos, con una justificación física explícita. El código solo registra los valores elegidos y su justificación, sin rastro de que se compararan alternativas. Aun así, no podemos descartar que la red se ejecutara sobre el feedback más de una vez mientras se escribía; el protocolo permite generar informes sobre el feedback, porque el bucle se basa en ellos, y solo prohíbe la búsqueda automática. Un técnico que fija un nivel de alarma hace algo muy parecido. Lo que lo distingue de un ajuste es que el resto de la red (la elección de bandas, las frecuencias de avería, la lógica de exclusión) sale de la física y no cambia con los datos, y que dos valores escalares no pueden memorizar veinte ejemplos. Aun así, quien prefiera una definición más estricta debería contar esos dos números como ajustados.
+
+\paragraph{¿Conocía el LLM el CWRU?} Es posible. CWRU es antiguo y está muy comentado, y el LLM puede conocer sus peculiaridades; en la iteración~2 incluso cita la literatura sobre ventanas de bola que muestran líneas de pista. Hay dos atenuantes: la prueba limpia usa otra frecuencia de muestreo y un tamaño de avería que no está en el feedback, y la idea decisiva (el nivel de vibración) es genérica, no propia de CWRU. La parte~II lo aborda directamente: HAUST-LDV se publicó después de la fecha de corte del LLM, y las redes que escribió funcionan allí sin etiquetas. Pero es un solo conjunto de datos, y hacen falta más.
+
+\paragraph{Una sola máquina de destino limpia.} El resultado de transferencia se apoya en un único conjunto de datos limpio, un banco de laboratorio de precisión a una sola velocidad, más un piloto exploratorio. La geometría usada en HAUST-LDV es la nominal de catálogo, porque el conjunto no la da. Quedan por probar máquinas industriales con velocidad variable y ruido de fondo.
+
+\paragraph{La línea base sana.} Tres de las redes necesitan saber cuánto vibra la máquina nueva cuando está sana. Nos parece justo, porque cualquier programa de monitorización lo registra, y dimos la misma información a la CNN. Aun así, es información sobre la máquina nueva, y una lectura estrictamente sin datos de esa máquina debería usar las filas sin línea base de la tabla~\ref{tab:transfer}.
+
+\paragraph{Un sorteo, una tarea, un LLM.} Los métodos por gradiente se ejecutaron con cinco semillas y, en la prueba~1, con cinco sorteos distintos de los veinte casos (apéndice, tabla~\ref{tab:draws}). El LLM vio un solo sorteo, porque cada iteración es trabajo de razonamiento, no una llamada a una función. Todavía no sabemos cuánto depende el resultado de qué veinte ventanas salieron en el sorteo.
+
+\paragraph{No es un bucle automático.} Las ediciones se escribieron en una sesión de trabajo, con los informes guardados pero sin la transcripción completa, y con herramientas de análisis que el LLM recibió entre una fase y otra (así consta en el protocolo de la fase~B). Un bucle automático con un prompt fijo y transcripciones guardadas haría el resultado más fácil de auditar y de repetir.
+
+\paragraph{Preregistro mediante commits.} La fecha de un commit la pone el ordenador del autor. El repositorio se creó ya público en GitHub el 5 de noviembre de 2026 y todos los commits de este experimento se subieron ese mismo día, así que el orden de los pasos es público, pero un registro externo daría una garantía más sólida.
+
+\paragraph{¿Por qué no pedirle directamente al LLM que clasifique?} Porque el resultado tiene que funcionar en la máquina sin él. La red editada es un puñado de capas fijas (filtros, una proyección de Fourier y comparaciones); funciona en una CPU, no guarda datos y no necesita conexión. No medimos la latencia ni el coste de las sesiones con el LLM, y falta una comparación justa con la clasificación directa por el LLM con los ejemplos en el prompt.
+
+\paragraph{Dónde no funcionará.} El método necesita un fenómeno que alguien sepa describir: frecuencias, niveles, exclusiones. Donde ningún experto sabe explicar qué separa las clases, el LLM no tiene nada que escribir, y el entrenamiento sigue siendo la herramienta.
+
+\section{Trabajo relacionado}\label{sec:related}
+
+\paragraph{Programación en el espacio de pesos.} Takehi et al.\ \cite{takehi2026} mostraron que un LLM de frontera puede leer, reparar y escribir los pesos de otras redes, y editaron Qwen3.5-0.8B para eliminar un bucle de razonamiento. Presentaron la edición de pesos como una forma de quitar obstáculos, no de añadir capacidades. Varios trabajos publicados en noviembre de 2026, a la vez que el nuestro, añaden capacidades. WeightCode \cite{weightcode} hace que un LLM escriba programas que instalan nuevos cómputos en redes entrenadas de lenguaje, navegación y visión, seleccionados con feedback de evaluación. Rivadeneira Quintero \cite{dontrain} injerta algoritmos exactos en modelos de lenguaje preentrenados sin cambiar el resto de sus salidas; nuestro repositorio hermano hace lo mismo con un modelo de 15M de parámetros \cite{handwritten}. Skianis y Likas \cite{skianis} escriben ejemplos de aprendizaje en contexto en los pesos de un modelo de lenguaje e igualan al ajuste fino. El más cercano en espíritu, Varam et al.\ \cite{varam}, aplican la programación en el espacio de pesos a clasificadores de EEG y ECG: un LLM con cinco sujetos de práctica escribe una red que iguala al entrenamiento por gradiente con varias veces más sujetos. WeightLoop \cite{weightloop} convierte el feedback experimental en correcciones permanentes de los pesos de predictores científicos, y Physics2Weight \cite{physics2weight} escribe redes que resuelven ecuaciones en derivadas parciales a partir de las propias ecuaciones. Un estudio escéptico \cite{sceptic} concluye que algunos resultados de lectura de pesos se explican mejor por aritmética local y conocimiento previo de conjuntos de datos públicos que por un razonamiento sobre los pesos, una advertencia que también vale para nuestros resultados en CWRU. Frente a estos trabajos, el nuestro es, hasta donde sabemos, el primero en monitorización industrial del estado de máquinas, con una red desplegada, una clase de avería al 0\pct, una comparación con el descenso de gradiente sobre exactamente los mismos ejemplos y una prueba de si el resultado se transfiere a otras máquinas, incluida una publicada después de la fecha de corte del LLM.
+
+\paragraph{Compilar conocimiento en pesos.} Tracr \cite{tracr} compila programas simbólicos en pesos de un transformer; las hiperredes \cite{hypernetworks} aprenden a generar pesos, lo que exige entrenar el generador; los métodos de edición de modelos como ROME \cite{rome} cambian hechos concretos con un algoritmo fijo. Aquí el ``compilador'' es un LLM general que razona en lenguaje natural y con física.
+
+\paragraph{LLM como optimizadores.} Los LLM pueden mejorar soluciones candidatas a partir de feedback \cite{opro}. La diferencia aquí es que lo que se mejora son los pesos de otra red, y la mejora tiene que salir de un argumento, no de puntuar candidatos.
+
+\paragraph{Diagnóstico de rodamientos.} El análisis de envolvente y sus refinamientos son las herramientas clásicas \cite{randall2011}. Generalizar el diagnóstico basado en datos entre condiciones de operación y conjuntos de datos es un reto reconocido \cite{tao2024}; los enfoques recientes con LLM entrenan un clasificador de averías y pasan sus rasgos a un modelo de lenguaje ajustado con muchos conjuntos de datos \cite{bearllm}, mientras que aquí no se entrena nada y el LLM no interviene en funcionamiento. el estudio de referencia de Smith y Randall sobre CWRU \cite{smith2015} es la referencia sobre qué grabaciones son diagnosticables, y documenta la dificultad con las averías de bola que motivó este trabajo.
+
+\section{Conclusión}
+
+Una red desplegada que no veía las averías de bola aprendió a verlas a partir de veinte ejemplos, sin que nadie la entrenara. El LLM que la editó hizo lo que hace un buen técnico: notó que la máquina vibraba más, comprobó que ningún defecto de pista explicaba esa vibración y le echó la culpa a la bola. En grabaciones que nadie había mirado, el resultado igualó al descenso de gradiente con los mismos ejemplos.
+
+El hallazgo de más alcance llegó al llevarlo todo a otras máquinas. Lo que escribió el LLM, al ser física, siguió funcionando en una máquina que nunca había visto, de un conjunto de datos publicado después de su fecha de corte; lo que el gradiente aprendió con los mismos veinte ejemplos no, y el ajuste llegó a estropear la red transferible de la que partía. Si esto se confirma en más máquinas, cambia la economía de la monitorización: un arreglo escrito una vez podría extenderse a una flota cambiando la geometría de un rodamiento, en lugar de recoger averías en cada máquina. La evidencia todavía es estrecha: una familia de tareas, un LLM y una sola máquina de destino limpia. Los siguientes pasos son más máquinas, varios sorteos de los veinte casos, un bucle automático con todo registrado y un segundo LLM.
+
+\section*{Reproducibilidad}
+El código, los protocolos, los pesos congelados con su SHA-256, los informes de fallos, las tres ediciones con su razonamiento y todos los ficheros de resultados están en el repositorio, archivado en \href{https://doi.org/10.5281/zenodo.24713965}{doi:10.5281/zenodo.24713965}. \texttt{scripts/get\_data.sh} descarga los datos; el script \texttt{final\_eval\_B.py} de \texttt{experiments/\allowbreak 04\_online\_weight\_learning} reproduce la tabla~\ref{tab:main} en unos 90 segundos con dos núcleos de CPU, y \texttt{pilot\_vit.py} y \texttt{eval\_haust.py} en \texttt{experiments/\allowbreak 05\_cross\_machine} reproducen la tabla~\ref{tab:transfer}.
+
+\section*{Uso de IA}
+Las redes, las ediciones de pesos y los análisis de este trabajo los produjo Claude Opus 5.5 (Anthropic) en sesiones de investigación diseñadas y dirigidas por el autor; ese es el objeto de estudio. El manuscrito se redactó con ayuda de Claude y lo revisó y editó el autor, que asume toda la responsabilidad sobre su contenido.
+
+\begin{thebibliography}{99}\small
+\bibitem{takehi2026} R.~Takehi, J.~Teoh, A.~Zhang, O.~Khattab. Sparks of weight-space programming: LLMs can natively read \& write neural network weights. Entrada de blog, 2 de noviembre de 2026. \url{https://rikiyat.github.io/blog/weight-space-programming/}
+\bibitem{weightcode} B.~Li et al. WeightCode: Installing new capabilities into neural networks via weight-space programming. arXiv:2611.25476, 2026.
+\bibitem{dontrain} S.~Rivadeneira Quintero. Don't train it, write it: An AI agent writes new capabilities into language model weights. arXiv:2611.28483, 2026.
+\bibitem{skianis} K.~Skianis, A.~Likas. Weight-space programming writes in-context learning and matches fine-tuning in language models. arXiv:2611.26841, 2026.
+\bibitem{varam} D.~Varam, T.~Aminosharieh Najafi, D.~Atienza. Mixed signals: Weight-space programming for EEG and ECG. arXiv:2611.13758, 2026.
+\bibitem{weightloop} M.~Li et al. WeightLoop: Weight-space programming with experimental feedback. arXiv:2611.07319, 2026.
+\bibitem{physics2weight} S.~Sato, T.~Shimada, K.~Murasaki, T.~Sano. Physics2Weight: Direct neural network architecture and weight generation from physical laws using large language models. arXiv:2611.12954, 2026.
+\bibitem{sceptic} N.~S.~Ahmed. Can an LLM actually reason and program about neural network's weights or is it just memorization on steroids? Exploring ``weight-space programming''. arXiv:2611.08070, 2026.
+\bibitem{handwritten} R.~Vetere. Handwritten weights: Writing new capabilities into a pretrained language model by hand. Software y preprint, 2026. \href{https://doi.org/10.5281/zenodo.24713988}{doi:10.5281/zenodo.24713988}
+\bibitem{cwru} Case Western Reserve University Bearing Data Center. \url{https://engineering.case.edu/bearingdatacenter}
+\bibitem{cwrunumpy} S.~Rigas. CWRU Bearing NumPy: the CWRU bearing dataset in NumPy format. \url{https://github.com/srigas/CWRU_Bearing_NumPy}
+\bibitem{smith2015} W.~A.~Smith, R.~B.~Randall. Rolling element bearing diagnostics using the Case Western Reserve University data: A benchmark study. \emph{Mechanical Systems and Signal Processing} 64--65:100--131, 2015.
+\bibitem{randall2011} R.~B.~Randall, J.~Antoni. Rolling element bearing diagnostics---A tutorial. \emph{Mechanical Systems and Signal Processing} 25(2):485--520, 2011.
+\bibitem{iso20816} ISO 20816-1:2016. Mechanical vibration --- Measurement and evaluation of machine vibration --- Part 1: General guidelines.
+\bibitem{tao2024} L.~Tao, H.~Liu, G.~Ning, W.~Cao, B.~Huang, C.~Lu. LLM-based framework for bearing fault diagnosis. arXiv:2411.02718, 2024.
+\bibitem{bearllm} H.~Peng, J.~Liu, J.~Du, J.~Gao, W.~Wang. BearLLM: A prior knowledge-enhanced bearing health management framework with unified vibration signal representation. arXiv:2408.11281, 2024.
+\bibitem{vit} Vellore Institute of Technology. SpectraQuest dataset, MB ER-10K bearings, 12.8~kHz. Zenodo, 2026. \href{https://doi.org/10.5281/zenodo.20483718}{doi:10.5281/zenodo.20483718}
+\bibitem{haust} HAUST-LDV bearing dataset: vibration signals of rolling bearings under multiple fault types acquired by non-contact laser Doppler vibrometry. Mendeley Data, v1, 5 de agosto de 2026. \href{https://doi.org/10.17632/3d5kcz83ny.1}{doi:10.17632/3d5kcz83ny.1}
+\bibitem{tracr} D.~Lindner et al. Tracr: Compiled transformers as a laboratory for interpretability. NeurIPS 2023. arXiv:2301.05062.
+\bibitem{hypernetworks} D.~Ha, A.~Dai, Q.~V.~Le. HyperNetworks. arXiv:1609.09106, 2016.
+\bibitem{rome} K.~Meng, D.~Bau, A.~Andonian, Y.~Belinkov. Locating and editing factual associations in GPT. NeurIPS 2022. arXiv:2202.05262.
+\bibitem{opro} C.~Yang et al. Large language models as optimizers. ICLR 2024. arXiv:2309.03409.
+\end{thebibliography}
+
+\appendix
+\section{Experimentos anteriores del proyecto}\label{app:zero}
+
+\paragraph{Redes escritas sin datos.} Antes del experimento principal, el mismo LLM escribió redes solo a partir de conocimiento del dominio, cada una congelada y con su hash guardado antes de cargar sus datos, para cuatro tareas: vibración, imágenes, sensores del móvil y voz. Todas superan con claridad al azar (tabla~\ref{tab:zero}). Usada como punto de partida para entrenar por gradiente con un ejemplo por clase, la red escrita aportó entre 7 y 26 puntos frente al mismo modelo empezando de cero; con 5 o 20 ejemplos por clase la ventaja desapareció, salvo en rodamientos probados a una velocidad no vista, donde se mantuvo en 8--10 puntos incluso con todos los datos.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Tarea & Modalidad & Clases & Azar & Red escrita, 0 ejemplos\\
+\midrule
+Rodamientos CWRU & vibración & 4 & 25\pct & 58,5\pct\\
+Dígitos $8\times8$ & imagen & 10 & 10\pct & 60,1\pct\\
+UCI HAR & sensores del móvil & 6 & 16,7\pct & 60,5\pct\\
+FSDD & voz & 10 & 10\pct & 47,0\pct\\
+\bottomrule
+\end{tabular}
+\caption{Redes escritas solo con conocimiento, evaluación ciega única (exactitud equilibrada).}
+\label{tab:zero}
+\end{table}
+
+\paragraph{LLM más pequeños.} El mismo encargo escrito se dio a los modelos Qwen2.5-Instruct de 0,5B a 14B parámetros (pesos oficiales, con hash verificado), tres respuestas por modelo. Ninguna de las 15 respuestas produjo una red que funcione; solo el modelo de 14B nombró las frecuencias de avería, con fórmulas incorrectas. La comparación no es en igualdad de condiciones (el LLM de frontera trabajó en una sesión con herramientas y los modelos pequeños respondieron de una sola vez y sin ellas), así que solo la presentamos como indicio de que la tarea no es trivial.
+
+\section{Robustez de los métodos por gradiente}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Método (prueba 1) & Mismo sorteo, 5 semillas & 5 sorteos $\times$ 5 semillas\\
+\midrule
+Red escrita + ajuste por gradiente & 92,9 $\pm$ 0,1 & 93,6 $\pm$ 0,7\\
+Corrección lineal sobre el espectro de envolvente & 84,4 $\pm$ 1,3 & 81,7 $\pm$ 4,6\\
+CNN desde cero & 81,4 $\pm$ 1,5 & 78,3 $\pm$ 4,8\\
+\bottomrule
+\end{tabular}
+\caption{Exactitud equilibrada (\%) en la prueba~1 con el sorteo original de los veinte casos y con cinco sorteos distintos. El LLM solo se ejecutó con el sorteo original.}
+\label{tab:draws}
+\end{table}
+
+\end{document}
