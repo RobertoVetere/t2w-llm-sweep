@@ -57,3 +57,10 @@ Reglas comunes de las máquinas nuevas (T3, T4):
 - H2. En T1: la media de la red del bucle no queda más de 5 puntos por debajo de la red escrita + ajuste por gradiente.
 - H3. En T2, T3 y T4: v1 (sin datos) supera a la media del mejor método por gradiente.
 Se publica todo, salga lo que salga.
+
+## Desviación (antes de evaluar T4)
+La primera ejecución completa de `eval_06.py` evaluó T1-T3 y falló al construir v1 en T4: con la geometría del N205EM,
+a 300, 450 y 600 rpm la frecuencia de la jaula cae por debajo de 5 Hz, el límite inferior de la rejilla de envolvente de
+las redes, y la red no puede representarla. Regla añadida, igual para todas las máquinas: se evalúan solo las velocidades
+en las que todas las frecuencias de las plantillas de v1 caen dentro de la rejilla (5-600 Hz). En T1-T3 no excluye nada;
+en T4 deja 750, 900 y 1200 rpm. No se ha visto ningún resultado de T4. Se repite la evaluación completa.

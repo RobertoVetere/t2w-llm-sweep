@@ -29,7 +29,25 @@ def mark_baseline(y, cond):
     return base
 
 
+def in_range(geom, rpms):
+    """Desviación (ver PROTOCOL.md): velocidades en las que todas las frecuencias de las plantillas de v1 caen dentro de la
+    rejilla de envolvente de la red (5-600 Hz). Fuera de ella la red no puede representar la línea y no se construye."""
+    import sys
+    sys.path.insert(0, os.path.join(HERE, "..", "01_cwru_zero_data"))
+    import handnet
+    old = (handnet.NB, handnet.DBALL, handnet.DPITCH)
+    if geom: handnet.NB, handnet.DBALL, handnet.DPITCH = geom
+    ok = {}
+    for r in np.unique(rpms):
+        f = [m * r / 60.0 for c in ("IR", "B", "OR") for m, _ in handnet.templates()[c]]
+        ok[int(r)] = min(f) >= handnet.FGRID[0] and max(f) <= handnet.FGRID[-1]
+    handnet.NB, handnet.DBALL, handnet.DPITCH = old
+    return ok
+
+
 def pack(X, y, rpm, cond, extra, geom):
+    keep = in_range(geom, rpm); m = np.array([keep[int(r)] for r in rpm])
+    X = [x for x, k in zip(X, m) if k]; y, rpm, cond, extra = (np.array(a)[m] for a in (y, rpm, cond, extra))
     y, cond = np.array(y), np.array(cond)
     return dict(X=np.stack(X), y=y, rpm=np.array(rpm), cond=cond, base=mark_baseline(y, cond),
                 extra=np.array(extra), geom=geom)
