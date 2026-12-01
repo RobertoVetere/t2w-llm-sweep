@@ -28,6 +28,7 @@ Lo único prohibido en todo el proyecto es **entrenar**: gradientes, optimizador
 | **Lo que vale la descripción de un LLM** (exp. 01–02) | Como punto de partida equivale a 1–3 ejemplos etiquetados por clase. En rodamientos probados a otras velocidades, +8–10 puntos incluso con todos los datos. |
 | **Escala** (exp. 03) | Qwen2.5 de 0,5B a 14B no consigue escribir ni una red que funcione (0 de 15 intentos). La capacidad no es trivial. |
 | **Bucle automático, 5 sorteos, 4 máquinas** (exp. 06) | Cada iteración la hace un agente nuevo con prompt fijo y reglas comprobadas por código. En la misma máquina, el ajuste por gradiente gana al bucle (83,1 % frente a 74,1 %). En HAUST-LDV se confirma la ventaja (91,8 % frente a 77,5 %). En HS Aalen y WUST (oct. y nov. de 2026) todos los métodos fallan (≤ 53 % y ≤ 38 %). Lo escrito por el LLM nunca queda por debajo del gradiente en una máquina nueva, pero solo le saca ventaja clara en una de tres. |
+| **¿Por qué falla WUST?** (exp. 07, exploratorio) | Repetido con la otra geometría de catálogo del rodamiento y con ventanas de hasta 2,5 s: la geometría no cambia nada (−1,3 puntos) y las ventanas largas suben solo 3,3 puntos (36,5 → 39,8 %). La pista interior casi nunca se reconoce. El fallo no es de configuración: es física que ninguna red, escrita o entrenada, modela. |
 | **Transferencia a otra máquina sin casos nuevos** (exp. 05) | En HAUST-LDV (publicado en agosto de 2026, después de la fecha de corte del LLM), las redes escritas por el LLM sacan **91,3–93,9 %**; los métodos por gradiente entrenados con los mismos 20 casos, **23,6–78,9 %**, con falsas alarmas en la mayoría de las ventanas sanas. El ajuste por gradiente estropea la transferencia de la red de la que parte (93,9 → 78,9 %). |
 | **Aprendizaje sobre la marcha sin entrenar** (exp. 04) | Con 20 casos y 3 iteraciones de edición, la detección de bola pasa del 0 % al 79–83 % y el acierto global del 59 % al **85,5 %** en una prueba limpia, igual que el gradiente con los mismos datos. Cero falsas alarmas. |
 
@@ -39,6 +40,7 @@ Lo único prohibido en todo el proyecto es **entrenar**: gradientes, optimizador
 | 02 | [`experiments/02_task_battery`](experiments/02_task_battery) | La misma idea en dígitos manuscritos, actividad humana (UCI HAR) y voz (FSDD). | [Protocolo](experiments/02_task_battery/PROTOCOL_tasks.md) · [Resultados](docs/RESULTADOS_v2_bateria.md) |
 | 03 | [`experiments/03_llm_size_sweep`](experiments/03_llm_size_sweep) | El mismo encargo a Qwen2.5 0,5B–14B oficiales (SHA-256 verificado), ejecutado en GitHub Actions. | [Resultados](experiments/03_llm_size_sweep/RESULTADOS.md) |
 | **06** | [`experiments/06_automated_loop`](experiments/06_automated_loop) | **Bucle automático con agentes nuevos y prompt fijo, 5 sorteos de los 20 casos, evaluación en CWRU y en tres máquinas publicadas después de la fecha de corte del LLM.** | [Protocolo](experiments/06_automated_loop/PROTOCOL.md) · [**Resultados**](experiments/06_automated_loop/RESULTADOS.md) |
+| **07** | [`experiments/07_sensitivity`](experiments/07_sensitivity) | **Sensibilidad exploratoria en WUST: geometría alternativa del rodamiento y ventanas largas para velocidades bajas.** | [Protocolo](experiments/07_sensitivity/PROTOCOL.md) · [**Resultados**](experiments/07_sensitivity/RESULTADOS.md) |
 | **05** | [`experiments/05_cross_machine`](experiments/05_cross_machine) | **Lo aprendido con los 20 casos de CWRU, llevado a otras máquinas sin ninguna etiqueta suya: piloto con VIT y prueba limpia preregistrada con HAUST-LDV.** | [Protocolo](experiments/05_cross_machine/PROTOCOL_HAUST.md) · [**Resultados**](experiments/05_cross_machine/RESULTADOS.md) |
 | **04** | [`experiments/04_online_weight_learning`](experiments/04_online_weight_learning) | **Un LLM instala una capacidad ausente en una red desplegada editando sus pesos, frente al gradiente con los mismos 20 casos.** | [Protocolos A](experiments/04_online_weight_learning/PROTOCOL.md) y [B](experiments/04_online_weight_learning/PROTOCOL_B.md) · [**Resultados**](experiments/04_online_weight_learning/RESULTADOS.md) |
 
@@ -59,7 +61,7 @@ El trabajo más cercano es **Weight-Space Programming** (MIT CSAIL, 2 nov 2026):
 - Un solo LLM (Claude Opus 5.5). El experimento 04 usó un solo sorteo; el 06 repite con 5 sorteos y un bucle automático, y queda por debajo del ajuste por gradiente en la misma máquina.
 - En el experimento 06 cada iteración la hace un agente nuevo con un prompt fijo, pero se le pide (no se le impone) que no salga de su sandbox, y no se exporta el registro completo de sus herramientas.
 - CWRU, dígitos, HAR y FSDD son datasets públicos y muy conocidos. El experimento 05 añade una prueba con HAUST-LDV, publicado después de la fecha de corte del LLM, pero es un solo banco de laboratorio a una sola velocidad; faltan más máquinas.
-- La transferencia funciona en una de tres máquinas nuevas (HAUST-LDV). En HS Aalen y en WUST ningún método funciona bien; la geometría de ambas es de catálogo y WUST va a velocidades bajas con ventanas de 0,5 s.
+- La transferencia funciona en una de tres máquinas nuevas (HAUST-LDV). En HS Aalen y en WUST ningún método funciona bien. En WUST, el exp. 07 descarta la geometría y las ventanas cortas como causa: es física que ninguna de las redes modela (análisis exploratorio, sobre una máquina ya vista).
 - Dos redes del bucle fallan con geometrías nuevas (logits no finitos o no se construyen): cuentan como "sin alarma".
 - Las redes escritas a mano funcionan donde el fenómeno se puede describir con física o reglas. Donde nadie sabe explicar el patrón, el entrenamiento sigue siendo necesario.
 
@@ -97,6 +99,7 @@ experiments/
     results_final*.json     resultados
   05_cross_machine/         transferencia a otras máquinas sin casos nuevos (VIT, HAUST-LDV)
   06_automated_loop/        bucle automático: arnés, prompt fijo, 5 sorteos, 4 máquinas
+  07_sensitivity/           sensibilidad en WUST: geometría y ventanas largas
 docs/                       trabajo relacionado, resultados de la batería, figuras
 paper/                      artículo (LaTeX y PDF, inglés y castellano)
 scripts/get_data.sh         descarga de datos

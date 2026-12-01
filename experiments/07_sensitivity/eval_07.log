@@ -1,0 +1,13 @@
+gradiente sorteo 1
+gradiente sorteo 2
+gradiente sorteo 3
+gradiente sorteo 4
+gradiente sorteo 5
+/home/claude/t2w-llm-sweep/experiments/06_automated_loop/runs/draw_4/iter1.py:139: RuntimeWarning: invalid value encountered in scalar divide
+  n_eff = hw.sum() ** 2 / (hw ** 2).sum()
+V0 {"loop_baseline": 0.3651041666666667, "hand_ft": 0.35044444444444445, "cnn_baseline": 0.23558796296296297, "v1": 0.32667824074074076}
+/home/claude/t2w-llm-sweep/experiments/06_automated_loop/runs/draw_4/iter1.py:139: RuntimeWarning: invalid value encountered in scalar divide
+  n_eff = hw.sum() ** 2 / (hw ** 2).sum()
+V1 {"loop_baseline": 0.35241898148148143, "hand_ft": 0.3327314814814815, "cnn_baseline": 0.23558796296296297, "v1": 0.30954861111111115}
+V2 {"loop_baseline": 0.39757580995286734, "hand_ft": 0.36297783130380484, "cnn_baseline": 0.2431743350134558, "v1": 0.33274231678487}
+V3 {"loop_baseline": 0.379147244896442, "hand_ft": 0.33250358698722804, "cnn_baseline": 0.2431743350134558, "v1": 0.2940799842395587}
