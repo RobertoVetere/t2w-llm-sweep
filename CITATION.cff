@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
-title: "Text-to-Weights (t2w): an LLM edits a deployed fault detector by reasoning, without gradients"
+title: "Written, Not Trained: An LLM Repairs a Deployed Fault Detector from a Single Error, and the Repair Carries Over to New Machines"
 type: software
 authors:
   - family-names: Vetere

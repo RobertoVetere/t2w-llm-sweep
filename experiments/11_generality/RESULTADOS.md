@@ -60,10 +60,13 @@ línea en el espectro de envolvente que se puede escribir directamente; los agen
 desde la física, y el único caso servía para comprobarlo. La bola es el caso difícil (no deja una línea limpia), y ahí el
 resultado es más débil: con Opus gana a todos en las máquinas nuevas, pero en CWRU no se separa del prototipo.
 
-**El gradiente anclado no rompe nada, pero tampoco aprende casi nada con un caso.** Por construcción no puede empeorar la
-red mientras no aprenda, y así se comporta: en las máquinas nuevas queda cerca de la red desplegada. En la tarea B con la
-regla de alarma es el rival más duro (96,2 % en HAUST-LDV, por encima de Opus), pero en la media de las cinco máquinas el
-LLM le saca 6 puntos con el intervalo por encima de 0. Elegir su configuración mirando la prueba apenas cambia eso.
+**El gradiente anclado no cambia nada hasta que aprende, pero al aprender de un caso también rompe.** En CWRU apenas
+aprende la clase de pista nueva (5 y 4 %) y desgasta las que la red tenía: la pista exterior cae del 85 al 53 % en la tarea
+IR, y la pista interior del 51 al 20 % en la tarea OR. En la tarea B aprende la bola igual que el LLM (42 %), pero baja la
+pista interior al 10 % y la exterior al 30 %; el LLM añade lo mismo y deja lo demás donde estaba. En las máquinas nuevas
+queda cerca de la red desplegada. En la tarea B con la regla de alarma es el rival más duro (96,2 % en HAUST-LDV, por encima
+de Opus), pero en la media de las cinco máquinas el LLM le saca 6 puntos con el intervalo por encima de 0. Elegir su
+configuración mirando la prueba apenas cambia eso.
 
 **La regla de curtosis de libro no explica lo que hacen los agentes.** Queda entre los rivales más flojos (34-41 % de media
 en las máquinas nuevas): los agentes no se limitan a reinventarla.

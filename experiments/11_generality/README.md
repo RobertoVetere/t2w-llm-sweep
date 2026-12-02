@@ -2,7 +2,7 @@
 
 El exp. 10 mostró que con un solo error el LLM arregla el detector sin romperlo. Aquí se ataca ese resultado por todos los
 lados a la vez: dos averías nuevas más (pista interior y pista exterior, quitando su detector de v1), un segundo LLM
-(Claude Sonnet 5.5, además de Opus 5.5), un gradiente **anclado** que no puede romper lo que la red ya sabe (con 18
+(Claude Sonnet 5.5, además de Opus 5.5), un gradiente **anclado** que parte de la red desplegada y no cambia nada hasta que aprende (con 18
 configuraciones, y la mejor elegida mirando la prueba), la regla de curtosis de libro como rival, e intervalos de
 confianza del 95 %. 25 agentes nuevos, aislados del repositorio y de los datos mientras trabajaban.
 
