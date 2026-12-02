@@ -1,3 +1,4 @@
 modelos IR
 modelos OR
 modelos B
+T4_wust_roller {"IR": {"v1_deployed": 32.6, "llm_opus": 33.7, "llm_sonnet": 33.5, "anch_0.01_300_0.01": 31.8, "prototype": 34.1, "kurtosis_rule": 24.2, "cnn": 27.8}, "OR": {"v1_deployed": 25.1, "llm_opus": 32.5, "llm_sonnet": 33.2, "anch_0.01_300_0.01": 25.0, "prototype": 26.6, "kurtosis_rule": 24.3, "cnn": 30.4}, "B": {"v1_deployed": 32.7, "llm_opus": 33.4, "llm_sonnet": 33.5, "anch_0.01_300_0.01": 33.9, "prototype": 31.7, "kurtosis_rule": 24.8, "cnn": 28.1}}
