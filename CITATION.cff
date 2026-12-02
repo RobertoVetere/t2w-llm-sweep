@@ -1,11 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
-title: "Text-to-Weights (t2w): an LLM installs a missing fault detector in a deployed network from 20 cases, without gradients"
+title: "Text-to-Weights (t2w): an LLM edits a deployed fault detector by reasoning, without gradients"
 type: software
 authors:
   - family-names: Vetere
     given-names: Roberto
-date-released: 2026-11-05
+version: 1.1.0
+date-released: 2026-12-02
 doi: 10.5281/zenodo.24713965
 license: MIT
 repository-code: "https://github.com/RobertoVetere/t2w-llm-sweep"
