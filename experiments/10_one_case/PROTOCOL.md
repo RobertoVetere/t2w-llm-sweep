@@ -39,3 +39,8 @@ Con k = 3 se informa lo mismo, de forma descriptiva. Se publica todo, salga lo q
 ## Prueba rápida
 Un sorteo con k = 1 y una iteración, de punta a punta (sandbox, agente, comprobación, evaluación en T1). Se lanza el resto
 solo si el pipeline funciona; su resultado se incluye en el análisis.
+
+## Incidencia (no afecta a ninguna cifra)
+La evaluación completa se quedó sin memoria al cargar WUST, después de guardar T1-T3 (`results_T1_T2_T3.json`).
+Se bajó el tamaño de lote de las redes escritas (256 -> 32; una red hace copias de cada ventana) y se evaluaron
+T4-T6 en una segunda ejecución con el mismo código y los mismos modelos (semillas fijas).

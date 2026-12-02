@@ -1,0 +1,7 @@
+modelos k 1
+modelos k 3
+T1_cwru_test2 {'v1': 59.4, 'loop_k1': 68.9, 'proto_k1': 64.5, 'hand_ft_k1': 34.7, 'cnn_k1': 46.8, 'loop_k3': 70.6, 'proto_k3': 54.0, 'hand_ft_k3': 48.9, 'cnn_k3': 45.8}
+T2_haust {'v1': 78.4, 'loop_k1': 95.8, 'proto_k1': 78.7, 'hand_ft_k1': 69.3, 'cnn_k1': 36.2, 'loop_k3': 90.6, 'proto_k3': 78.6, 'hand_ft_k3': 55.1, 'cnn_k3': 34.7}
+T3_aalen_6314 {'v1': 56.5, 'loop_k1': 59.2, 'proto_k1': 52.4, 'hand_ft_k1': 29.1, 'cnn_k1': 29.3, 'loop_k3': 58.1, 'proto_k3': 53.9, 'hand_ft_k3': 30.2, 'cnn_k3': 31.9}
+/home/claude/t2w-llm-sweep/experiments/10_one_case/runs/k3_s301/iter2.py:99: RuntimeWarning: invalid value encountered in divide
+  self.resid.weight.copy_(torch.tensor(resid[None] / resid.sum(), dtype=torch.float32))
