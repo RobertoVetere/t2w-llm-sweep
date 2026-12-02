@@ -34,5 +34,15 @@ Antes de la ejecución completa se hace una prueba rápida (1 sorteo, solo par 0
 Se publica la ejecución completa sea cual sea su resultado. Solo se admiten cambios para arreglar fallos que impidan
 ejecutar; cada uno se registra aquí antes de la ejecución completa.
 
-## Segunda máquina (si se puede descargar): MCC5-THU Motor, publicada antes de la fecha de corte
-Se añadirá en un protocolo aparte, antes de evaluarla, y se etiquetará como no limpia respecto a la fecha de corte.
+## Segunda máquina, NO limpia respecto a la fecha de corte: T6, MCC5-THU Motor (Mendeley 10.17632/6s3dggj9mw)
+Añadida antes de evaluarla, tras ver los resultados de T5. Datos grabados en julio de 2025 y publicados en enero de 2026,
+antes de la fecha de corte del LLM: el LLM pudo haber visto el conjunto, pero nunca lo vio durante la escritura de las
+redes, y ninguna red ni ningún método se ha ajustado a él. Se informa aparte de las máquinas limpias.
+Rodamiento SKF 6205-2ZC3 (geometría de CWRU: 9 bolas, 0,3126 in, 1,537 in). Carpeta `Motor_torque_circulation`
+(velocidad fija, par variable 0-20 o 0-40 Nm). Clases: sana, IR, B, OR, con las dos severidades (L, H). Solo 1000 y
+2000 rpm: a 3000 rpm los armónicos de BPFI de este rodamiento quedan fuera de la rejilla de 600 Hz de las redes.
+Canal: vibración radial vertical en el extremo de accionamiento del motor (columna 6). 12,8 kHz remuestreados a 48 kHz,
+fichero completo (90 s). Velocidad de cada ventana: la del pulso de fase (1 pulso por vuelta), redondeada a 5 rpm,
+porque con carga el motor se aleja hasta un 3 % de la nominal. Condición = par máximo × velocidad nominal.
+Antes de fijar esto solo se han mirado los nombres de fichero, el artículo del conjunto y el pulso de fase de 6 ficheros.
+Mismas hipótesis H1 y H3.

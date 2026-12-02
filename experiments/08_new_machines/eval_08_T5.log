@@ -1,0 +1,6 @@
+gradiente entrenado, sorteo 1
+gradiente entrenado, sorteo 2
+gradiente entrenado, sorteo 3
+gradiente entrenado, sorteo 4
+gradiente entrenado, sorteo 5
+T5_sutstel {"loop": [0.4726388888888889, 0.0646606765075943], "loop_baseline": [0.5338611111111111, 0.10221521715128307], "hand_ft": [0.469288888888889, 0.06041123372762573], "residual_only": [0.24370000000000003, 0.022165924521132502], "cnn": [0.23035555555555556, 0.02824166215861738], "cnn_baseline": [0.27059444444444447, 0.021331341052805652], "v1": [0.45375, 0.0], "best_gradient": "hand_ft"} {'H1': True, 'H3': False}
