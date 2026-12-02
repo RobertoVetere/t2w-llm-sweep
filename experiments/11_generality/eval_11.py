@@ -41,7 +41,10 @@ def set_geom(g):
 
 def kurt_excess(X):
     """Curtosis en exceso de cada banda del banco de filtros de v1; se devuelve el máximo sobre bandas."""
+    # El banco de filtros no depende de la geometría: se construye con la de CWRU (con 13 rodillos, HandNet(1750) falla)
+    g0 = (E.handnet.NB, E.handnet.DBALL, E.handnet.DPITCH); E.PV.set_geometry(*E.CWRU_GEOM)
     fb = E.handnet.HandNet(1750).fb; out = []
+    E.PV.set_geometry(*g0)
     with torch.no_grad():
         for i in range(0, len(X), 64):
             y = fb(torch.tensor(X[i:i + 64][:, None]))[:, 0::2]

@@ -58,3 +58,8 @@ habían terminado su primera iteración (iter1.py y REASONING_iter1.md escritos)
 OR-opus 131 y 133; se conservan tal cual. Los otros 15 (IR-opus 114-115, OR-opus 132/134/135, OR-sonnet 131-135,
 B-sonnet 101-105) quedaron cortados o sin empezar: se borró todo lo que habían escrito y se repiten desde cero con los
 mismos casos, el mismo prompt y el mismo aislamiento. Nada se evaluó entre medias salvo la prueba rápida.
+
+## Incidencia en la evaluación (no cambia ninguna cifra)
+La evaluación de T4-T6 falló al calcular la regla de curtosis en WUST: construía una red auxiliar solo para usar su banco
+de filtros, y con la geometría de 13 rodillos esa construcción falla (el mismo fallo que en el exp. 06). El banco de filtros
+no depende de la geometría, así que se construye con la de CWRU. T1-T3 ya estaban evaluadas y no cambian.
