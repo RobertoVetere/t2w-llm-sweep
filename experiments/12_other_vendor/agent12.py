@@ -2,7 +2,8 @@
 dentro del sandbox: list_dir, read_file, write_file, run_python. Ver PROTOCOL.md.
 
   python agent12.py SANDBOX ITER          (el prompt está en SANDBOX/prompt_iterITER.md)
-Variables: QWEN_URL (base .../v1), QWEN_KEY_FILE (archivo con la clave), QWEN_MAX_CALLS (60).
+Variables: QWEN_URL (base .../v1), QWEN_KEY_FILE (archivo con la clave), QWEN_MAX_CALLS (60),
+QWEN_LOGDIR (carpeta FUERA del sandbox para la conversación; se copia al sandbox cuando terminan todas las iteraciones).
 Se ejecuta copiado fuera del repositorio (el repositorio está oculto mientras trabaja el agente): solo usa la biblioteca
 estándar y el Python del sistema para los scripts del agente.
 """
@@ -14,7 +15,9 @@ KEY = open(os.path.expanduser(os.environ.get("QWEN_KEY_FILE", "~/.qwen_key"))).r
 MODEL = "qwen3.8-27b"
 MAX_CALLS = int(os.environ.get("QWEN_MAX_CALLS", "60"))
 OUT_LIMIT = 8000
-LOG = os.path.join(SANDBOX, f"transcript_iter{ITER}.jsonl")
+LOGDIR = os.path.join(os.environ.get("QWEN_LOGDIR", SANDBOX), os.path.basename(SANDBOX)) if os.environ.get("QWEN_LOGDIR") else SANDBOX
+os.makedirs(LOGDIR, exist_ok=True)
+LOG = os.path.join(LOGDIR, f"transcript_iter{ITER}.jsonl")
 
 TOOLS = [
     {"type": "function", "function": {"name": "list_dir", "description": "List the files in a directory of the sandbox.",
@@ -112,7 +115,7 @@ def main():
             log({"role": "harness", "content": f"stopped: {MAX_CALLS} tool calls reached"})
             print(f"[agent] stopped at the {MAX_CALLS}-call limit", flush=True); break
     json.dump({"iter": ITER, "tool_calls": calls, "seconds": round(time.time() - t0), "model": MODEL},
-              open(os.path.join(SANDBOX, f"agent_iter{ITER}.json"), "w"), indent=1)
+              open(os.path.join(LOGDIR, f"agent_iter{ITER}.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":

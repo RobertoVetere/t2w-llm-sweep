@@ -41,3 +41,17 @@ H1-H4 exactamente como en el exp. 11 (PROTOCOL.md de `11_generality`).
 
 ## Coste previsto
 Una H100 en Modal (unos 4 $/h); piloto unos 4 $, experimento completo unos 10-15 $, dentro del crédito mensual.
+
+## Piloto (3 dic 2026, hecho)
+IR, semilla 111, iteración 1: 28 llamadas a herramientas en 12,5 min; `iter1.py` aceptada por la comprobación de reglas
+(6 de 6 casos). El montaje funciona: el servidor respondió con `qwen3.8-27b`, las herramientas se ejecutaron y la
+conversación terminó dentro del límite. Según la regla fijada arriba, se lanzan los 15 sandboxes.
+En T1 (anotado para que conste, no decidía nada): 65,5 % (Opus 65,6 %, Sonnet 65,5 % en el mismo sorteo).
+
+## Incidencia del piloto (no cambia ninguna red)
+El registro del agente (`agent_iter1.log`) y la conversación (`transcript_iter1.jsonl`) se guardaban dentro del
+sandbox, y en el piloto el agente leyó su propio registro (llamada 6). No contiene datos de los casos, pero un agente de la
+iteración 2 podría leer la conversación completa de la iteración 1, algo que Opus y Sonnet no tuvieron (solo
+`REASONING_iter1.md` y el informe). Desde ahora, registro y conversación se guardan fuera del sandbox (`QWEN_LOGDIR`) y se
+copian al sandbox cuando terminan todas las iteraciones. En el sandbox del piloto se sacan del sandbox antes de su
+iteración 2. Las llamadas a scripts que no existían (p. ej. `fix2.py`) devolvieron error y no tuvieron efecto.
