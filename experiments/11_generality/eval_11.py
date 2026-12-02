@@ -119,7 +119,7 @@ def main():
             Ls = []
             for net, mu, sd in g["cnn"]:
                 with torch.no_grad():
-                    Ls.append(np.concatenate([net((torch.tensor(X[i:i + 256][:, None] * scale[i:i + 256, None]) - mu) / sd).numpy() for i in range(0, len(X), 256)]))
+                    Ls.append(np.concatenate([net((torch.tensor(X[i:i + 256][:, None] * scale[i:i + 256, None, None]) - mu) / sd).numpy() for i in range(0, len(X), 256)]))
             D["cnn"] = score(Ls)
             if g["hand_ft"]:
                 Ls = []

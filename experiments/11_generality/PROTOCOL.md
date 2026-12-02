@@ -50,3 +50,11 @@ Se publica todo, salga lo que salga.
 ## Prueba rápida
 Un sandbox (IR, Opus, semilla 111), una iteración, con el aislamiento activo, y la evaluación en T1 de ese sorteo.
 Si el pipeline funciona se lanza el resto; el resultado de la prueba se incluye.
+
+## Incidencia: interrupción por límite de uso (2 dic, hacia las 15:50)
+Tras la prueba rápida se corrigió un fallo de la evaluación (difusión de la escala de la línea base en la CNN; una línea,
+sin efecto en ningún agente). Con la primera tanda de agentes en marcha, la sesión se cortó por límite de uso. 10 agentes
+habían terminado su primera iteración (iter1.py y REASONING_iter1.md escritos): IR-opus 111-113, IR-sonnet 111-115,
+OR-opus 131 y 133; se conservan tal cual. Los otros 15 (IR-opus 114-115, OR-opus 132/134/135, OR-sonnet 131-135,
+B-sonnet 101-105) quedaron cortados o sin empezar: se borró todo lo que habían escrito y se repiten desde cero con los
+mismos casos, el mismo prompt y el mismo aislamiento. Nada se evaluó entre medias salvo la prueba rápida.
