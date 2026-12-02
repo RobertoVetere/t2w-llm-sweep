@@ -2,3 +2,4 @@ modelos IR
 modelos OR
 modelos B
 T4_wust_roller {"IR": {"v1_deployed": 32.6, "llm_opus": 33.7, "llm_sonnet": 33.5, "anch_0.01_300_0.01": 31.8, "prototype": 34.1, "kurtosis_rule": 24.2, "cnn": 27.8}, "OR": {"v1_deployed": 25.1, "llm_opus": 32.5, "llm_sonnet": 33.2, "anch_0.01_300_0.01": 25.0, "prototype": 26.6, "kurtosis_rule": 24.3, "cnn": 30.4}, "B": {"v1_deployed": 32.7, "llm_opus": 33.4, "llm_sonnet": 33.5, "anch_0.01_300_0.01": 33.9, "prototype": 31.7, "kurtosis_rule": 24.8, "cnn": 28.1}}
+T5_sutstel {"IR": {"v1_deployed": 46.4, "llm_opus": 70.6, "llm_sonnet": 69.5, "anch_0.01_300_0.01": 46.2, "prototype": 53.1, "kurtosis_rule": 33.8, "cnn": 46.3}, "OR": {"v1_deployed": 35.3, "llm_opus": 54.9, "llm_sonnet": 54.4, "anch_0.01_300_0.01": 25.5, "prototype": 26.1, "kurtosis_rule": 32.5, "cnn": 42.4}, "B": {"v1_deployed": 47.5, "llm_opus": 51.4, "llm_sonnet": 52.0, "anch_0.01_300_0.01": 45.4, "prototype": 47.2, "kurtosis_rule": 21.8, "cnn": 40.3}}
