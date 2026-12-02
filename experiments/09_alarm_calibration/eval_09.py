@@ -69,7 +69,7 @@ def main():
         for k in DRAWS:
             Net = E.H.load_net(loops[k])
             Xs = X * scale[:, None]
-            logits.setdefault("loop_baseline", []).append(net_logits(Net, Xs, rpm, f"{tname}/draw{k}"))
+            logits.setdefault("loop_baseline", []).append((k, net_logits(Net, Xs, rpm, f"{tname}/draw{k}")))
             for nm in ("hand_ft", "residual_only"):
                 for h in grad[k][nm]:
                     h.G = {int(r): E.PV.gather_fixed(int(r), h.S) for r in np.unique(rpm)}; L = np.zeros((len(y), 4))

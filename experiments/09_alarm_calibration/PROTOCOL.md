@@ -27,3 +27,8 @@ regla, las cifras deben reproducir las de esos experimentos.
 
 ## Prueba rápida
 Un sorteo y SUT-STEL con par 0 %, para comprobar el pipeline; se lanza la ejecución completa sea cual sea su resultado.
+
+## Incidencia
+La primera ejecución completa agrupó por error las 5 redes del bucle en un solo grupo: las medias son correctas, pero la
+desviación entre sorteos salía 0. Se corrigió el agrupamiento (una línea) y se repitió la ejecución; la regla no cambió.
+La primera ejecución se guarda como `results_run1_pooled_sd.json`.

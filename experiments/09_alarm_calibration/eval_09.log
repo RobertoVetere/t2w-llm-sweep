@@ -1,0 +1,14 @@
+gradiente sorteo 1
+gradiente sorteo 2
+gradiente sorteo 3
+gradiente sorteo 4
+gradiente sorteo 5
+T2_haust {'v1': (93.9, 19, 78.4, 4), 'loop_baseline': (91.8, 24, 93.1, 4), 'hand_ft': (77.5, 88, 90.4, 3), 'residual_only': (44.7, 44, 36.7, 5), 'cnn': (24.9, 100, 41.3, 34), 'cnn_baseline': (35.3, 58, 46.1, 14)}
+/home/claude/t2w-llm-sweep/experiments/06_automated_loop/runs/draw_4/iter1.py:139: RuntimeWarning: invalid value encountered in scalar divide
+  n_eff = hw.sum() ** 2 / (hw ** 2).sum()
+T3_aalen_6314 {'v1': (39.8, 90, 56.5, 14), 'loop_baseline': (53.3, 54, 61.3, 9), 'hand_ft': (31.0, 100, 55.2, 10), 'residual_only': (21.6, 95, 34.0, 8), 'cnn': (32.7, 100, 59.3, 20), 'cnn_baseline': (49.5, 46, 59.9, 8)}
+/home/claude/t2w-llm-sweep/experiments/06_automated_loop/runs/draw_4/iter1.py:139: RuntimeWarning: invalid value encountered in scalar divide
+  n_eff = hw.sum() ** 2 / (hw ** 2).sum()
+T4_wust_roller {'v1': (32.7, 0, 32.7, 0), 'loop_baseline': (36.5, 48, 39.2, 6), 'hand_ft': (35.0, 53, 37.9, 9), 'residual_only': (25.9, 88, 27.5, 12), 'cnn': (22.6, 90, 28.0, 11), 'cnn_baseline': (23.6, 86, 29.2, 12)}
+T5_sutstel {'v1': (45.4, 57, 47.5, 14), 'loop_baseline': (53.4, 67, 61.7, 15), 'hand_ft': (46.9, 91, 53.8, 24), 'residual_only': (24.4, 82, 27.1, 23), 'cnn': (23.0, 98, 41.5, 24), 'cnn_baseline': (27.1, 69, 35.0, 16)}
+T6_mcc5_motor {'v1': (32.6, 0, 32.6, 0), 'loop_baseline': (67.0, 48, 68.6, 4), 'hand_ft': (45.3, 4, 44.2, 1), 'residual_only': (26.7, 86, 27.3, 11), 'cnn': (19.9, 69, 27.1, 4), 'cnn_baseline': (21.9, 63, 27.4, 6)}
