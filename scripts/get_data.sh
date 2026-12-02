@@ -47,4 +47,7 @@ if [ ! -f AALEN/6314_51k.zip ]; then
   (cd AALEN && unzip -o -q 6314.zip "Type-6314/51,2kHz.zip.*" && cat "Type-6314/51,2kHz.zip.001" "Type-6314/51,2kHz.zip.002" "Type-6314/51,2kHz.zip.003" > 6314_51k.zip && rm -rf Type-6314)
 fi
 
+# SUT-STEL (Zenodo 24643131, 29 nov 2026): exp. 08
+mkdir -p SUTSTEL && [ -f SUTSTEL/sut.zip ] || curl -sL -o SUTSTEL/sut.zip "https://zenodo.org/records/24643131/files/sut-stel.zip?download=1"
+
 echo "Datos en $DATA"
