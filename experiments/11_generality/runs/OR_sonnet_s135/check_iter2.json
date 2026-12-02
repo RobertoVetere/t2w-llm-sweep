@@ -1,0 +1,7 @@
+{
+ "task": "OR",
+ "llm": "sonnet",
+ "seed": 135,
+ "iter": 2,
+ "status": "stop"
+}

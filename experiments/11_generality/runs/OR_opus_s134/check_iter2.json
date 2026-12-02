@@ -1,0 +1,7 @@
+{
+ "task": "OR",
+ "llm": "opus",
+ "seed": 134,
+ "iter": 2,
+ "status": "stop"
+}

@@ -1,0 +1,5 @@
+# iter1 reasoning
+Observed (report_v1): the OR window shows strong envelope lines at BPFO (z 10.6 / 11.6 in the 1-3k / 3-6k bands) and 2xBPFO (z 6.8 / 4.0); the 5 healthy windows have z about 0 at BPFO, 2xBPFO (v1 confirms no false peaks). v1's OR logit was a constant -10.
+Change: added an "OR" template [(BPFO,1.0),(2*BPFO,0.5)] (orders from fault_orders()), run through the exact same pipeline as IR/B (bin selection, weighted mean of z, max over bands) and wired to logit 3 with weight 1 (same scale as IR/B, Normal constant TAU=3). The bias -10 was removed. The 2nd harmonic has half weight because harmonics are weaker. No other weights changed, so IR and B logits are numerically identical to v1 (the OR template bins, 103 Hz and 206 Hz at ~1730 rpm, are not shared with the IR/B slots).
+Result on cases: OR window logit 9.41 vs Normal 3.0 -> OR. Healthy windows: OR logit 0.06-0.49 < 3 -> Normal. Expected 6/6.
+Risk: IR/B windows could produce BPFO energy (z>3) only through leakage; not testable here.

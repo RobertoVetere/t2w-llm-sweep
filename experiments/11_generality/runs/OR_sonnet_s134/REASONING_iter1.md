@@ -1,0 +1,5 @@
+# iter1 reasoning
+Observed: v1 OR logit was a constant -10. The OR window shows envelope-spectrum z of 10.1 at BPFO and 5.1 at 2xBPFO (band 1-3 kHz; 7.5 at BPFO in 3-6 kHz); healthy windows have |z|<0.3 at those orders. v1 IR/B scores on the OR window were small (0.79, 0.27).
+Change: added an OR template [(BPFO,1),(2*BPFO,1)] (orders from fault_orders()), scored with the same gather/harmonic-mean/max-over-bands path as IR/B, and set the OR logit = its score (weight 1, bias 0), competing with Normal = TAU = 3 (the same a-priori 3-sigma threshold). Nothing else changed, so IR/B logits are identical to v1 (BPFO harmonics do not overlap IR/B template bins).
+Why: an outer race defect sits fixed in the load zone; each ball pass gives an impulse at BPFO, so the enveloped resonance band shows BPFO and 2xBPFO lines; z-score against the spectrum's own floor makes it scale-free.
+Expected: OR window -> OR (7.59 vs 3), 5 healthy -> Normal (OR score <=0.34). 6/6. IR/B behaviour preserved by construction (untested, no examples); risk: a strong IR/B fault with coincident spectral lines at BPFO could still false-trigger OR.
