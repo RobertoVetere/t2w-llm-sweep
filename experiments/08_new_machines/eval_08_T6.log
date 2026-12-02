@@ -1,0 +1,6 @@
+gradiente entrenado, sorteo 1
+gradiente entrenado, sorteo 2
+gradiente entrenado, sorteo 3
+gradiente entrenado, sorteo 4
+gradiente entrenado, sorteo 5
+T6_mcc5_motor {"loop": [0.6012847222222222, 0.11106829928495714], "loop_baseline": [0.6700462962962963, 0.043550129501279206], "hand_ft": [0.45267592592592587, 0.02560151216203552], "residual_only": [0.2669606481481481, 0.009784526991629782], "cnn": [0.1985138888888889, 0.07017323851771262], "cnn_baseline": [0.21878935185185183, 0.056600635926740125], "v1": [0.3260416666666667, 0.0], "best_gradient": "hand_ft"} {'H1': True, 'H3': False}
