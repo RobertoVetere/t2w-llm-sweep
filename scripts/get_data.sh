@@ -50,4 +50,19 @@ fi
 # SUT-STEL (Zenodo 24643131, 29 nov 2026): exp. 08
 mkdir -p SUTSTEL && [ -f SUTSTEL/sut.zip ] || curl -sL -o SUTSTEL/sut.zip "https://zenodo.org/records/24643131/files/sut-stel.zip?download=1"
 
+# MCC5-THU Motor (Mendeley 6s3dggj9mw, ~9 GB en 7z): exps. 08-11. Solo se extraen las 96 grabaciones a 1000/2000 rpm de
+# torque_circulation que se usan (requiere py7zr: pip install py7zr)
+mkdir -p MCC5
+if [ ! -d "MCC5/MCC5-THU Motor" ]; then
+  [ -f MCC5/mcc5.7z ] || curl -sL -o MCC5/mcc5.7z "$(curl -s https://data.mendeley.com/public-api/datasets/6s3dggj9mw | python3 -c "import json,sys;print(json.load(sys.stdin)['files'][0]['content_details']['download_url'])")"
+  (cd MCC5 && python3 - <<'PY7'
+import py7zr, re
+with py7zr.SevenZipFile("mcc5.7z") as z:
+    sel = [n for n in z.getnames() if "torque_circulation" in n and re.search(r"_(1000|2000)rpm", n) and n.endswith(".csv") and "/._" not in n]
+with py7zr.SevenZipFile("mcc5.7z") as z:
+    z.extract(path=".", targets=sel)
+PY7
+  )
+fi
+
 echo "Datos en $DATA"
