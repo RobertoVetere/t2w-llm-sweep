@@ -84,3 +84,9 @@ llega **un solo error**; un LLM la arregla razonando; y el arreglo sirve en paci
    están en sus casos. Criterio para seguir: falsas alarmas suprimidas +5 puntos o más, y sensibilidad sin bajar más de
    5 puntos. Si no, se para y se documenta.
 3. Después, el resto de sandboxes y la evaluación completa en T1 y T2, en un solo paso.
+
+## Incidencias
+1. **Nota técnica en el prompt de v1:** se añadió una línea sobre las librerías disponibles y el tiempo de ejecución en CPU.
+   No cambia la tarea.
+2. **La prueba rápida de la parte B no cumple el criterio** (`PRUEBA_RAPIDA.md`) y no se lanza. Se sustituye por la parte B
+   de `PROTOCOL_v2.md`, escrita antes de tocar T1 o T2.
