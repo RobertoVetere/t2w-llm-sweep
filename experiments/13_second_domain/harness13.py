@@ -161,3 +161,78 @@ if __name__ == "__main__":
     elif a[0] == "prepare": prepare(a[1], int(a[2])); print(sb(a[1], int(a[2])))
     elif a[0] == "prompt": print(prompt(a[1], int(a[2]), int(a[3])))
     elif a[0] == "check": print(json.dumps(check(a[1], int(a[2]), int(a[3])), indent=1))
+
+
+# ---------------------------------------------------------------- protocolo v2, parte B: una falsa alarma real
+def sbB(llm, seed):
+    return os.path.join(RUNS, f"FA_{llm}_s{seed}")
+
+
+def case_idxB(seed):
+    d = D.mcc5(); m = load_module(V1); M = D.MACHINES["mcc5"]
+    err = np.where((d["rpm"] == 3000) & (d["y"] == 0) & (d["t0"] + 4 <= 45))[0]
+    err = err[run(m.Net, d["X"][err], M).argmax(1) != 0]
+    ok = np.where((d["rpm"] == FEED_RPM) & (d["y"] == 0))[0]; ok = ok[run(m.Net, d["X"][ok], M).argmax(1) == 0]
+    rng = np.random.default_rng(seed)
+    return np.concatenate([rng.choice(err, 1, replace=False), rng.choice(ok, 5, replace=False)])
+
+
+def write_reportB(llm, seed, name, Net):
+    d = D.mcc5(); idx = case_idxB(seed); X = d["X"][idx]; t = np.zeros(len(idx), int)
+    L = run(Net, X, D.MACHINES["mcc5"]); p = L.argmax(1); acc = float((p == 0).mean())
+    out = [f"# Failure report: network `{name}` on the {len(idx)} cases\n",
+           f"All 6 cases are healthy (operator-confirmed). Correct: {int((p == 0).sum())}/6\n",
+           "| | " + " | ".join(D.CLASSES) + " |\n|---|" + "---|" * 4,
+           "| Healthy | " + " | ".join(str(int((p == k).sum())) for k in range(4)) + " |",
+           "\n## Per case (logits in the order Healthy, BRB, VU, SE; the 10 highest spectral peaks of phase A below 3·f1)"]
+    for i in range(len(idx)):
+        f1, pk = peaks_text(X[i, 0].astype(np.float64))
+        out.append(f"\n- case {i}: true Healthy, speed {d['rpm'][idx[i]]} rpm, predicted {D.CLASSES[p[i]]}, logits "
+                   f"[{', '.join(f'{v:.2f}' for v in L[i])}], fundamental f1 = {f1:.2f} Hz. Peaks: {pk}")
+    open(os.path.join(sbB(llm, seed), f"report_{name}.md"), "w").write("\n".join(out) + "\n")
+    return acc
+
+
+def prepareB(llm, seed):
+    d = D.mcc5(); s = sbB(llm, seed); os.makedirs(s, exist_ok=True); idx = case_idxB(seed)
+    np.savez(os.path.join(s, "cases.npz"), X=d["X"][idx], y=np.zeros(6, int), rpm=d["rpm"][idx], machine_P=1, machine_rated_slip=0.04)
+    shutil.copy(V1, os.path.join(s, "t2w_base.py"))
+    write_reportB(llm, seed, "v1", load_module(V1).Net)
+
+
+def promptB(llm, seed, it):
+    ct = ("A false alarm has arrived: the operator confirms that the motor was healthy in one window where the network "
+          "raised a fault (case 0, at 3000 rpm). With it come 5 healthy windows of the same motor at 2000 rpm that the "
+          "network already gets right, all under high load (inverter-fed motor, machine = {'P': 1, 'rated_slip': 0.04}). "
+          "They are in `cases.npz` (arrays `X` (6, 3, 12800) float32 = phases A, B, C, 4 s at 3200 Hz, `y` (6,) all 0 = "
+          "Healthy, `rpm` (6,)). There are no BRB, VU or SE examples, so the network's ability to detect those faults "
+          "must be preserved by reasoning.")
+    stop = ("If you find no further change with a physical explanation, write `STOP.md` explaining why, instead of "
+            f"`iter{it}.py`.") if it > 1 else ""
+    s = open(os.path.join(HERE, "PROMPT_B.md")).read().replace("{CASES_TEXT}", ct)
+    return s.replace("{ITER}", str(it)).replace("{SANDBOX}", sbB(llm, seed)).replace("{STOP_CLAUSE}", stop)
+
+
+def checkB(llm, seed, it):
+    s = sbB(llm, seed); path = os.path.join(s, f"iter{it}.py"); log = dict(llm=llm, seed=seed, iter=it)
+    if not os.path.exists(path):
+        log["status"] = "stop" if os.path.exists(os.path.join(s, "STOP.md")) else "missing"
+    else:
+        src = open(path).read(); bad = [b for b in BANNED if re.search(b, src)]
+        if bad: log.update(status="rejected", banned=bad)
+        else:
+            try:
+                Net = load_module(path, load_module(V1)).Net
+                run(Net, D.mcc5()["X"][:2, :1, :3200], D.MACHINES["weg"])
+                log["acc_cases"] = write_reportB(llm, seed, f"iter{it}", Net); log["status"] = "accepted"
+            except Exception as e:                                        # noqa: BLE001
+                log.update(status="error", error=repr(e)[:500])
+    json.dump(log, open(os.path.join(s, f"check_iter{it}.json"), "w"), indent=1)
+    return log
+
+
+if __name__ == "__main__" and sys.argv[1].endswith("B"):
+    a = sys.argv[1:]
+    if a[0] == "prepareB": prepareB(a[1], int(a[2])); print(sbB(a[1], int(a[2])))
+    elif a[0] == "promptB": print(promptB(a[1], int(a[2]), int(a[3])))
+    elif a[0] == "checkB": print(json.dumps(checkB(a[1], int(a[2]), int(a[3])), indent=1))

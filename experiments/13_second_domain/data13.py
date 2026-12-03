@@ -50,7 +50,7 @@ def liman():
     for _, r in R.iterrows():
         ch = []
         for k in (1, 2, 3):
-            v = pd.read_csv(io.BytesIO(zf.read(names[r[f"channel_{k}_archive_path"]])), header=0).iloc[:, 2].to_numpy(np.float64)
+            v = pd.read_csv(io.BytesIO(zf.read(r[f"channel_{k}_archive_path"])), header=0).iloc[:, 2].to_numpy(np.float64)
             ch.append(v)
         A, C = ch[0], ch[1]; B = np.r_[ch[2][1:], np.nan]                 # B = canal 3 desplazado +1 muestra
         M = np.stack([A, B, C]); n_gap = int(np.isnan(M).sum()); t = np.arange(M.shape[1])
