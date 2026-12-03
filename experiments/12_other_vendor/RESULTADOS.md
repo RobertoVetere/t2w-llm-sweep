@@ -44,6 +44,8 @@ sorteos coinciden con Claude y dos detectan la pista exterior algo peor (70 % fr
 - Primera etapa: solo averías de pista. La bola, el caso difícil también con Claude, queda para la segunda etapa.
 - IR 114, OR 134 y OR 135 se evalúan con su iteración 1 (la 2 se cortó por la infraestructura; ver PROTOCOL.md). En el
   exp. 11, 12 de las 20 redes de pista de Opus y Sonnet también se quedaron en la iteración 1, por decisión del agente.
+- La fecha de corte de Qwen no es pública y puede ser posterior a la publicación de las máquinas nuevas: para Qwen no
+  tienen la misma garantía de no haberlas visto que para Claude.
 - El entorno del agente no es el mismo: Qwen usa un arnés mínimo con las mismas capacidades, no Claude Code.
 - Las incidencias de montaje (servidor, transporte, cortes de la sesión) están en PROTOCOL.md; ninguna cambió una red
   terminada.
