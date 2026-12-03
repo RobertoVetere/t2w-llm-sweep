@@ -55,3 +55,11 @@ iteración 2 podría leer la conversación completa de la iteración 1, algo que
 `REASONING_iter1.md` y el informe). Desde ahora, registro y conversación se guardan fuera del sandbox (`QWEN_LOGDIR`) y se
 copian al sandbox cuando terminan todas las iteraciones. En el sandbox del piloto se sacan del sandbox antes de su
 iteración 2. Las llamadas a scripts que no existían (p. ej. `fix2.py`) devolvieron error y no tuvieron efecto.
+
+## Incidencia en la primera tanda (3 dic 2026, no cambia ninguna red terminada)
+El servidor de Modal tenía un límite de vida de 1 h (`timeout=3600`) y se apagó en plena tanda; los agentes en curso
+reintentaron la petición y, mientras esperaban, el entorno de la sesión se reinició y los cortó. Terminados y conservados:
+IR 111 (iteraciones 1 y 2), IR 112 e IR 114 (iteración 1). Cortados: IR 113, IR 115 y OR 131-133. Como en el exp. 11, se
+borró todo lo que habían escrito y se repiten desde cero con los mismos casos y el mismo prompt. El servidor pasa a 24 h.
+Los cortes de conexión (petición sin respuesta) se reintentan con la misma conversación: la respuesta cortada nunca
+llega al agente.
