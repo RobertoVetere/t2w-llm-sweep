@@ -236,3 +236,78 @@ if __name__ == "__main__" and sys.argv[1].endswith("B"):
     if a[0] == "prepareB": prepareB(a[1], int(a[2])); print(sbB(a[1], int(a[2])))
     elif a[0] == "promptB": print(promptB(a[1], int(a[2]), int(a[3])))
     elif a[0] == "checkB": print(json.dumps(checkB(a[1], int(a[2]), int(a[3])), indent=1))
+
+
+# ---------------------------------------------------------------- protocolo v3, parte C: un error en el motor WEG
+def sbC(llm, seed):
+    return os.path.join(RUNS, f"WEG_{llm}_s{seed}")
+
+
+def case_idxC(seed):
+    W = D.weg(); ld = np.isin(W["load"], (50, 75)); rng = np.random.default_rng(seed)
+    brb = np.where(ld & (W["depth"] == 10) & (W["rec"] <= 10))[0]; hl = np.where(ld & (W["depth"] == 0) & (W["rec"] <= 25))[0]
+    return np.concatenate([rng.choice(brb, 1, replace=False), rng.choice(hl, 5, replace=False)])
+
+
+def write_reportC(llm, seed, name, Net):
+    W = D.weg(); idx = case_idxC(seed); X = W["X"][idx]; t = np.r_[1, np.zeros(5, int)]
+    L = run(Net, X, D.MACHINES["weg"]); p = L.argmax(1); ba = bal_acc(t, p, (0, 1))
+    out = [f"# Failure report: network `{name}` on the {len(idx)} cases\n",
+           f"Balanced accuracy on these cases (classes present: Healthy, BRB): {ba:.2f}\n",
+           "## Confusion matrix (rows = true, columns = predicted)\n", "| | " + " | ".join(D.CLASSES) + " |\n|---|" + "---|" * 4]
+    for c in (0, 1):
+        out.append(f"| {D.CLASSES[c]} | " + " | ".join(str(int(((t == c) & (p == k)).sum())) for k in range(4)) + " |")
+    out.append("\n## Per case (logits in the order Healthy, BRB, VU, SE; the 10 highest spectral peaks of phase A below 3·f1)")
+    for i in range(len(idx)):
+        f1, pk = peaks_text(X[i, 0].astype(np.float64))
+        out.append(f"\n- case {i}: true {D.CLASSES[t[i]]}, load setting {W['load'][idx[i]]} %, predicted {D.CLASSES[p[i]]}, logits "
+                   f"[{', '.join(f'{v:.2f}' for v in L[i])}], fundamental f1 = {f1:.2f} Hz. Peaks: {pk}")
+    open(os.path.join(sbC(llm, seed), f"report_{name}.md"), "w").write("\n".join(out) + "\n")
+    return ba
+
+
+def prepareC(llm, seed):
+    W = D.weg(); s = sbC(llm, seed); os.makedirs(s, exist_ok=True); idx = case_idxC(seed)
+    np.savez(os.path.join(s, "cases.npz"), X=W["X"][idx], y=np.r_[1, np.zeros(5, int)], load=W["load"][idx], machine_P=1, machine_rated_slip=0.042)
+    shutil.copy(V1, os.path.join(s, "t2w_base.py"))
+    write_reportC(llm, seed, "v1", load_module(V1).Net)
+
+
+def promptC(llm, seed, it):
+    ct = ("The network has just been deployed on a new motor (WEG, 1 hp, 2 poles, 60 Hz mains, direct-on-line, loaded by an "
+          "alternator; machine = {'P': 1, 'rated_slip': 0.042}). Only phase A is measured, and only the last 1 s of steady "
+          "running after each start-up is available, so every window is (1, 3200). A new error has arrived: one window "
+          "with a confirmed broken rotor bar that the network did not classify as BRB, plus 5 windows of the same motor "
+          "running healthy. They are in `cases.npz` (arrays `X` (6, 1, 3200) float32, `y` (6,) 0 = Healthy, 1 = BRB, and "
+          "`load` (6,) = alternator load setting in %). There are no VU or SE examples; the network must keep working on "
+          "the other motors it is used on (three-phase, longer windows, other sizes and supply frequencies), so its "
+          "behaviour on all classes must be preserved by reasoning.")
+    stop = ("If you find no further change with a physical explanation, write `STOP.md` explaining why, instead of "
+            f"`iter{it}.py`.") if it > 1 else ""
+    s = open(os.path.join(HERE, "PROMPT_B.md")).read().replace("{CASES_TEXT}", ct)
+    return s.replace("{ITER}", str(it)).replace("{SANDBOX}", sbC(llm, seed)).replace("{STOP_CLAUSE}", stop)
+
+
+def checkC(llm, seed, it):
+    s = sbC(llm, seed); path = os.path.join(s, f"iter{it}.py"); log = dict(llm=llm, seed=seed, iter=it)
+    if not os.path.exists(path):
+        log["status"] = "stop" if os.path.exists(os.path.join(s, "STOP.md")) else "missing"
+    else:
+        src = open(path).read(); bad = [b for b in BANNED if re.search(b, src)]
+        if bad: log.update(status="rejected", banned=bad)
+        else:
+            try:
+                Net = load_module(path, load_module(V1)).Net
+                run(Net, D.mcc5()["X"][:2], D.MACHINES["mcc5"])              # también tres fases y 4 s
+                log["acc_cases"] = write_reportC(llm, seed, f"iter{it}", Net); log["status"] = "accepted"
+            except Exception as e:                                        # noqa: BLE001
+                log.update(status="error", error=repr(e)[:500])
+    json.dump(log, open(os.path.join(s, f"check_iter{it}.json"), "w"), indent=1)
+    return log
+
+
+if __name__ == "__main__" and sys.argv[1].endswith("C"):
+    a = sys.argv[1:]
+    if a[0] == "prepareC": prepareC(a[1], int(a[2])); print(sbC(a[1], int(a[2])))
+    elif a[0] == "promptC": print(promptC(a[1], int(a[2]), int(a[3])))
+    elif a[0] == "checkC": print(json.dumps(checkC(a[1], int(a[2]), int(a[3])), indent=1))

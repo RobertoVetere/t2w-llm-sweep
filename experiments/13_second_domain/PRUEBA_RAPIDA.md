@@ -43,3 +43,19 @@ Opus, semilla 301, una iteración. Solo MCC5, T1, sin calibrar.
 - Lectura: con este motor y estas ventanas, lo que v1 llamaba "detectar SE" a 3000 rpm era en buena parte leer 2f (también
   en los sanos). Arreglar la falsa alarma sin datos de excentricidad deja al descubierto que la firma no se puede separar.
 - No se ha tocado ningún valor de LIMAN-C ni del WEG (solo `test_loaders13.py`: formas y recuentos).
+
+---
+
+# Prueba rápida de la parte C del protocolo v3 (3 dic 2026, tarde): **cumple el criterio, se lanza**
+
+Motor WEG, un arranque con la barra rota + 5 sanos; Opus, semilla 401, una iteración. T3 = registros que no están en la
+reserva (50 sanos, 80 de 10 mm), cargas 50-75 %, **sin calibrar**.
+
+| Red | Barra rota detectada | Falsa alarma en sanos | Exactitud equilibrada |
+|---|---|---|---|
+| v1 (física sin datos) | 0 % | 100 % (todo SE) | 0,00 |
+| Arreglo con un solo error (iter1) | **48 %** | **8 %** | **0,70** |
+
+Criterio (barra rota ≥ 33 % y falsa alarma ≤ 30 %): se cumple. Alarma de barra rota del arreglo frente a la profundidad
+(0 a 10 mm): 6, 15, 9, 10, 6, 4, 16, 12, 34, 42, 51 %: crece con la avería en los últimos milímetros, no es plana como
+sería si hubiera aprendido la sesión de grabación.
