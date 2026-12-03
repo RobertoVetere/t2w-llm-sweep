@@ -94,11 +94,12 @@ def prepare(llm, seed):
 
 
 def prompt(llm, seed, it):
-    ct = ("A new error has arrived: case 0 is a VT alarm that the experts labelled TRUE, but the network did not confirm it. "
-          "With" if MODE == "miss" else "A new error has arrived: case 0 is a VT alarm that the experts labelled FALSE, but the network confirmed it as a "
-          "true VT. With it come 5 alarms from other patients that the network already gets right (true VTs and false "
-          "alarms). They are in `cases.npz` (arrays `X` (6, 4, 4000) float32 = the 16 s before each alarm at 250 Hz, "
-          "channels as above, and `y` (6,): 0 = false alarm, 1 = true VT).")
+    head = ("A new error has arrived: case 0 is a VT alarm that the experts labelled TRUE, but the network did not confirm it."
+            if MODE == "miss" else
+            "A new error has arrived: case 0 is a VT alarm that the experts labelled FALSE, but the network confirmed it as a true VT.")
+    ct = head + (" With it come 5 alarms from other patients that the network already gets right (true VTs and false "
+                 "alarms). They are in `cases.npz` (arrays `X` (6, 4, 4000) float32 = the 16 s before each alarm at 250 Hz, "
+                 "channels as above, and `y` (6,): 0 = false alarm, 1 = true VT).")
     stop = ("If you find no further change with a physiological explanation, write `STOP.md` explaining why, instead of "
             f"`iter{it}.py`.") if it > 1 else ""
     s = open(os.path.join(HERE, "PROMPT.md")).read().replace("{CASES_TEXT}", ct)
