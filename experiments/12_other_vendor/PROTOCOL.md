@@ -71,3 +71,15 @@ caído. Se pasa a pedir las respuestas en streaming (la conexión no queda en si
 sigue reintentando con la misma conversación. Solo cambia el transporte: lo que ve el agente es lo mismo. Se paró la
 tanda y los agentes sin terminar (IR 115, OR 131-133, B 101-105) se repiten desde cero con los mismos casos. Se conservan
 los terminados: IR 111 (iteraciones 1 y 2), IR 112-114, OR 134 y OR 135 (iteración 1).
+
+## Incidencias de la segunda tanda (3 dic 2026)
+- La tanda se cortó al llegar al límite de 2 h de los procesos en segundo plano de la sesión. Cortados: B 102 y B 105
+  (iteración 1; se repiten desde cero) e IR 114, OR 134 y OR 135 (iteración 2; se borró solo lo escrito durante la
+  iteración 2, que no tocó ningún archivo de la 1, y se repite desde ahí).
+- **Fallo del arnés:** B 101, B 103 y B 104 terminaron sin escribir `iter1.py` porque su último turno se cortó por longitud
+  (`finish_reason = length`: 32 768 tokens de razonamiento en B 101 y B 104; el contexto de 131 072 tokens agotado en
+  B 103) y el arnés trataba una respuesta sin acción como "terminado". Claude Code no para en ese caso. Ningún otro
+  agente tuvo un turno cortado por longitud. Pendiente de corregir en el arnés (seguir tras un corte por longitud) y de
+  repetir desde cero las cinco tareas B con el arnés corregido.
+- Estado: iteraciones 1 aceptadas en IR 111-115 y OR 131-135 (10 de 10, 6 de 6 casos cada una); iteraciones 2 terminadas:
+  IR 111 (STOP), IR 112 (STOP), IR 113 (aceptada).
