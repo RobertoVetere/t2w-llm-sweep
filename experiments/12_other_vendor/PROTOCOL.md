@@ -83,3 +83,14 @@ los terminados: IR 111 (iteraciones 1 y 2), IR 112-114, OR 134 y OR 135 (iteraci
   repetir desde cero las cinco tareas B con el arnés corregido.
 - Estado: iteraciones 1 aceptadas en IR 111-115 y OR 131-135 (10 de 10, 6 de 6 casos cada una); iteraciones 2 terminadas:
   IR 111 (STOP), IR 112 (STOP), IR 113 (aceptada).
+
+## Cambio de plan: dos etapas (3 dic 2026, antes de evaluar ninguna red en T2-T6)
+El protocolo de arriba incluía las 15 tareas. Se divide en dos etapas:
+- **Primera etapa (esta): averías de pista**, IR 111-115 y OR 131-135, con las hipótesis H1-H4 tal como están definidas.
+  IR 114, OR 134 y OR 135 se evalúan con su iteración 1: su iteración 2 se cortó (ver arriba) y no se repite en esta
+  etapa. En el exp. 11, 12 de las 20 redes de pista de Opus y Sonnet se quedaron también en la iteración 1, porque el
+  propio agente decidió parar (STOP); aquí es por el corte, y se declara.
+- **Segunda etapa: averías de bola** (B 101-105), desde cero, con el arnés corregido para seguir tras un turno cortado
+  por longitud. No se ha evaluado ninguna red de bola.
+Las redes de pista ya estaban escritas y comprobadas (6 de 6 casos) antes de este cambio, y en T1 solo se habían mirado
+las 10 redes de pista (anotado arriba, junto al piloto).

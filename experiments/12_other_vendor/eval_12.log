@@ -1,0 +1,6 @@
+T1_cwru_test2 {'IR': np.float64(66.1), 'OR': np.float64(57.9)}
+T2_haust {'IR': np.float64(96.8), 'OR': np.float64(95.8)}
+T3_aalen_6314 {'IR': np.float64(70.6), 'OR': np.float64(61.1)}
+T4_wust_roller {'IR': np.float64(33.7), 'OR': np.float64(32.8)}
+T5_sutstel {'IR': np.float64(71.8), 'OR': np.float64(55.0)}
+T6_mcc5_motor {'IR': np.float64(58.4), 'OR': np.float64(50.7)}
