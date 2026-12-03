@@ -1,0 +1,8 @@
+{
+ "task": "IR",
+ "llm": "qwen",
+ "seed": 115,
+ "iter": 1,
+ "acc_cases": 1.0,
+ "status": "accepted"
+}

@@ -1,0 +1,125 @@
+== ratio metric r = m_bin / mean(m over masked bins)  (torch-exact m) ==
+
+w0 true=B rpm=1750  n_masked=389
+   1000- 3000  FTF= 3.03  FTF+BSF= 0.70  2BSF= 2.36  BSF= 2.03  4BSF= 1.18  BPFO= 2.00  2BPFO= 1.83  BPFI= 1.29  3BPFI= 0.62  BPFI-1= 1.80  BPFI+1= 1.50
+   3000- 6000  FTF= 2.88  FTF+BSF= 1.07  2BSF= 2.21  BSF= 1.92  4BSF= 0.72  BPFO= 0.96  2BPFO= 1.38  BPFI= 0.89  3BPFI= 0.61  BPFI-1= 1.26  BPFI+1= 1.59
+   6000-10000  FTF= 1.00  FTF+BSF= 1.00  2BSF= 1.01  BSF= 1.05  4BSF= 1.01  BPFO= 0.99  2BPFO= 0.99  BPFI= 1.00  3BPFI= 1.01  BPFI-1= 1.01  BPFI+1= 1.03
+  10000-16000  FTF= 1.00  FTF+BSF= 1.00  2BSF= 1.01  BSF= 1.00  4BSF= 1.01  BPFO= 1.00  2BPFO= 1.00  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 1.00
+  16000-22000  FTF= 1.01  FTF+BSF= 1.00  2BSF= 1.01  BSF= 1.00  4BSF= 1.00  BPFO= 1.01  2BPFO= 0.99  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 0.99
+
+w1 true=N rpm=1730  n_masked=388
+   1000- 3000  FTF= 1.09  FTF+BSF= 1.38  2BSF= 1.25  BSF= 1.13  4BSF= 1.08  BPFO= 1.16  2BPFO= 0.85  BPFI= 0.90  3BPFI= 0.92  BPFI-1= 1.24  BPFI+1= 0.84
+   3000- 6000  FTF= 0.74  FTF+BSF= 0.94  2BSF= 0.84  BSF= 0.76  4BSF= 0.90  BPFO= 1.08  2BPFO= 0.81  BPFI= 0.98  3BPFI= 1.31  BPFI-1= 0.70  BPFI+1= 0.82
+   6000-10000  FTF= 1.10  FTF+BSF= 0.95  2BSF= 0.90  BSF= 0.93  4BSF= 0.91  BPFO= 0.99  2BPFO= 0.97  BPFI= 1.02  3BPFI= 0.94  BPFI-1= 1.06  BPFI+1= 1.11
+  10000-16000  FTF= 1.01  FTF+BSF= 1.00  2BSF= 1.00  BSF= 1.00  4BSF= 1.00  BPFO= 1.00  2BPFO= 0.99  BPFI= 0.99  3BPFI= 1.00  BPFI-1= 0.99  BPFI+1= 1.00
+  16000-22000  FTF= 1.01  FTF+BSF= 1.00  2BSF= 1.00  BSF= 1.01  4BSF= 1.00  BPFO= 0.99  2BPFO= 1.00  BPFI= 0.99  3BPFI= 1.00  BPFI-1= 1.01  BPFI+1= 1.00
+
+w2 true=N rpm=1730  n_masked=388
+   1000- 3000  FTF= 1.15  FTF+BSF= 0.88  2BSF= 1.01  BSF= 1.22  4BSF= 0.88  BPFO= 1.04  2BPFO= 1.12  BPFI= 1.15  3BPFI= 0.82  BPFI-1= 0.85  BPFI+1= 1.30
+   3000- 6000  FTF= 1.17  FTF+BSF= 0.99  2BSF= 1.18  BSF= 0.88  4BSF= 0.96  BPFO= 0.97  2BPFO= 0.76  BPFI= 0.89  3BPFI= 1.28  BPFI-1= 1.05  BPFI+1= 0.65
+   6000-10000  FTF= 1.09  FTF+BSF= 0.98  2BSF= 1.04  BSF= 0.94  4BSF= 0.94  BPFO= 0.98  2BPFO= 0.99  BPFI= 1.04  3BPFI= 0.96  BPFI-1= 0.96  BPFI+1= 1.01
+  10000-16000  FTF= 1.00  FTF+BSF= 1.00  2BSF= 1.00  BSF= 1.00  4BSF= 1.00  BPFO= 1.00  2BPFO= 1.00  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 0.99  BPFI+1= 1.00
+  16000-22000  FTF= 1.00  FTF+BSF= 1.00  2BSF= 1.00  BSF= 1.00  4BSF= 0.99  BPFO= 1.00  2BPFO= 1.01  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 1.01
+
+w3 true=N rpm=1730  n_masked=388
+   1000- 3000  FTF= 0.84  FTF+BSF= 1.13  2BSF= 1.00  BSF= 0.88  4BSF= 1.00  BPFO= 1.03  2BPFO= 0.96  BPFI= 0.86  3BPFI= 0.85  BPFI-1= 0.96  BPFI+1= 1.12
+   3000- 6000  FTF= 1.13  FTF+BSF= 1.11  2BSF= 1.15  BSF= 1.00  4BSF= 0.89  BPFO= 1.01  2BPFO= 1.00  BPFI= 0.91  3BPFI= 1.28  BPFI-1= 0.95  BPFI+1= 1.20
+   6000-10000  FTF= 0.98  FTF+BSF= 0.97  2BSF= 0.95  BSF= 1.04  4BSF= 0.94  BPFO= 0.96  2BPFO= 1.11  BPFI= 0.93  3BPFI= 0.97  BPFI-1= 1.05  BPFI+1= 1.15
+  10000-16000  FTF= 1.00  FTF+BSF= 1.00  2BSF= 1.00  BSF= 1.00  4BSF= 1.00  BPFO= 1.00  2BPFO= 1.00  BPFI= 0.99  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 1.00
+  16000-22000  FTF= 0.99  FTF+BSF= 1.02  2BSF= 1.01  BSF= 1.01  4BSF= 0.99  BPFO= 1.01  2BPFO= 1.01  BPFI= 0.99  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 1.01
+
+w4 true=N rpm=1750  n_masked=389
+   1000- 3000  FTF= 1.46  FTF+BSF= 1.14  2BSF= 1.13  BSF= 0.91  4BSF= 0.96  BPFO= 1.00  2BPFO= 1.09  BPFI= 1.11  3BPFI= 1.03  BPFI-1= 1.07  BPFI+1= 0.98
+   3000- 6000  FTF= 1.08  FTF+BSF= 0.98  2BSF= 1.00  BSF= 1.06  4BSF= 0.86  BPFO= 1.11  2BPFO= 0.74  BPFI= 0.89  3BPFI= 0.84  BPFI-1= 0.99  BPFI+1= 0.82
+   6000-10000  FTF= 1.03  FTF+BSF= 1.01  2BSF= 1.05  BSF= 1.00  4BSF= 0.96  BPFO= 0.97  2BPFO= 1.04  BPFI= 1.00  3BPFI= 0.99  BPFI-1= 1.02  BPFI+1= 1.05
+  10000-16000  FTF= 1.01  FTF+BSF= 1.00  2BSF= 1.00  BSF= 1.00  4BSF= 0.99  BPFO= 1.01  2BPFO= 1.00  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 1.01
+  16000-22000  FTF= 1.00  FTF+BSF= 1.01  2BSF= 1.00  BSF= 1.00  4BSF= 1.00  BPFO= 1.01  2BPFO= 1.00  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 1.01  BPFI+1= 1.00
+
+w5 true=N rpm=1730  n_masked=388
+   1000- 3000  FTF= 1.19  FTF+BSF= 1.22  2BSF= 1.07  BSF= 0.86  4BSF= 0.93  BPFO= 1.19  2BPFO= 1.12  BPFI= 0.81  3BPFI= 0.91  BPFI-1= 0.96  BPFI+1= 0.94
+   3000- 6000  FTF= 0.79  FTF+BSF= 1.32  2BSF= 0.94  BSF= 0.81  4BSF= 0.93  BPFO= 0.87  2BPFO= 0.85  BPFI= 0.80  3BPFI= 1.37  BPFI-1= 1.28  BPFI+1= 0.77
+   6000-10000  FTF= 0.97  FTF+BSF= 1.02  2BSF= 0.95  BSF= 0.92  4BSF= 0.97  BPFO= 0.98  2BPFO= 0.94  BPFI= 1.00  3BPFI= 0.94  BPFI-1= 0.97  BPFI+1= 1.04
+  10000-16000  FTF= 0.99  FTF+BSF= 1.00  2BSF= 1.01  BSF= 0.99  4BSF= 1.00  BPFO= 1.00  2BPFO= 0.99  BPFI= 1.00  3BPFI= 1.00  BPFI-1= 1.00  BPFI+1= 1.00
+  16000-22000  FTF= 1.01  FTF+BSF= 1.00  2BSF= 1.01  BSF= 1.00  4BSF= 1.00  BPFO= 1.00  2BPFO= 1.00  BPFI= 1.00  3BPFI= 0.99  BPFI-1= 1.01  BPFI+1= 1.00
+
+== class scores: max over bands of weighted sum of ratios; TAU=3.0 ==
+
+B1  weights=[np.float64(0.5), np.float64(0.25), np.float64(0.25)]
+  w0(B) score=  2.28  ----
+  w1(N) score=  1.20  ----
+  w2(N) score=  1.13  ----
+  w3(N) score=  1.13  ----
+  w4(N) score=  1.30  ----
+  w5(N) score=  1.17  ----
+
+B2  weights=[np.float64(0.667), np.float64(0.167), np.float64(0.167)]
+  w0(B) score=  2.53  ----
+  w1(N) score=  1.16  ----
+  w2(N) score=  1.14  ----
+  w3(N) score=  1.13  ----
+  w4(N) score=  1.35  ----
+  w5(N) score=  1.18  ----
+
+B3  weights=[np.float64(0.571), np.float64(0.143), np.float64(0.143), np.float64(0.143)]
+  w0(B) score=  2.46  ----
+  w1(N) score=  1.16  ----
+  w2(N) score=  1.11  ----
+  w3(N) score=  1.11  ----
+  w4(N) score=  1.29  ----
+  w5(N) score=  1.13  ----
+
+Bmax  weights=[np.float64(0.333), np.float64(0.333), np.float64(0.333)]
+  w0(B) score=  3.03  PASS
+  w1(N) score=  1.38  ----
+  w2(N) score=  1.18  ----
+  w3(N) score=  1.15  ----
+  w4(N) score=  1.46  ----
+  w5(N) score=  1.32  ----
+
+IR  weights=[np.float64(0.333), np.float64(0.333), np.float64(0.167), np.float64(0.167)]
+  w0(B) score=  1.19  ----
+  w1(N) score=  1.02  ----
+  w2(N) score=  1.02  ----
+  w3(N) score=  1.09  ----
+  w4(N) score=  1.05  ----
+  w5(N) score=  1.07  ----
+
+OR  weights=[np.float64(0.5), np.float64(0.5)]
+  w0(B) score=  1.92  ----
+  w1(N) score=  1.00  ----
+  w2(N) score=  1.08  ----
+  w3(N) score=  1.04  ----
+  w4(N) score=  1.04  ----
+  w5(N) score=  1.16  ----
+
+== context: largest ratio over ALL bins (excluding mask) per band ==
+  w0(B) band1: max ratio= 3.12 at   13.0 Hz
+  w0(B) band2: max ratio= 2.88 at   12.0 Hz
+  w0(B) band3: max ratio= 1.20 at  116.0 Hz
+  w0(B) band4: max ratio= 1.05 at   29.0 Hz
+  w0(B) band5: max ratio= 1.02 at  115.0 Hz
+  w1(N) band1: max ratio= 2.06 at   29.0 Hz
+  w1(N) band2: max ratio= 7.81 at  114.0 Hz
+  w1(N) band3: max ratio= 3.16 at  114.0 Hz
+  w1(N) band4: max ratio= 1.07 at  172.0 Hz
+  w1(N) band5: max ratio= 1.03 at   29.0 Hz
+  w2(N) band1: max ratio= 2.09 at   28.0 Hz
+  w2(N) band2: max ratio= 6.97 at  114.0 Hz
+  w2(N) band3: max ratio= 3.25 at  114.0 Hz
+  w2(N) band4: max ratio= 1.09 at  172.0 Hz
+  w2(N) band5: max ratio= 1.02 at  172.0 Hz
+  w3(N) band1: max ratio= 1.88 at   29.0 Hz
+  w3(N) band2: max ratio= 4.08 at  114.0 Hz
+  w3(N) band3: max ratio= 3.83 at  114.0 Hz
+  w3(N) band4: max ratio= 1.06 at  173.0 Hz
+  w3(N) band5: max ratio= 1.05 at   86.0 Hz
+  w4(N) band1: max ratio= 1.55 at   59.0 Hz
+  w4(N) band2: max ratio= 5.70 at  116.0 Hz
+  w4(N) band3: max ratio= 2.36 at  116.0 Hz
+  w4(N) band4: max ratio= 1.05 at  350.0 Hz
+  w4(N) band5: max ratio= 1.02 at  176.0 Hz
+  w5(N) band1: max ratio= 1.89 at   57.0 Hz
+  w5(N) band2: max ratio= 4.70 at  114.0 Hz
+  w5(N) band3: max ratio= 3.57 at  114.0 Hz
+  w5(N) band4: max ratio= 1.07 at  173.0 Hz
+  w5(N) band5: max ratio= 1.04 at   29.0 Hz

@@ -1,0 +1,6 @@
+{
+ "iter": 1,
+ "tool_calls": 34,
+ "seconds": 1731,
+ "model": "qwen3.8-27b"
+}

@@ -1,0 +1,99 @@
+== exact torch per-band LayerNorm z at candidate bins ==
+
+w0 true=B rpm=1750
+   1000- 3000 maxz=  2.83  FTF=  2.68  FTF+BSF= -0.35  BSF=  1.39  2BSF=  1.82  4BSF=  0.27  BPFO=  1.34  2BPFO=  1.13  BPFI=  0.42  3BPFI= -0.45  BPFI-1=  1.08  BPFI+1=  0.69  1x=  1.80  2x= -0.07
+   3000- 6000 maxz=  2.24  FTF=  2.24  FTF+BSF=  0.09  BSF=  1.10  2BSF=  1.45  4BSF= -0.32  BPFO= -0.04  2BPFO=  0.46  BPFI= -0.12  3BPFI= -0.45  BPFI-1=  0.32  BPFI+1=  0.71  1x=  0.47  2x=  0.72
+   6000-10000 maxz=  0.31  FTF=  0.00  FTF+BSF=  0.00  BSF=  0.07  2BSF=  0.01  4BSF=  0.02  BPFO= -0.02  2BPFO= -0.01  BPFI= -0.00  3BPFI=  0.02  BPFI-1=  0.02  BPFI+1=  0.04  1x=  0.03  2x= -0.06
+  10000-16000 maxz=  0.06  FTF=  0.00  FTF+BSF= -0.01  BSF= -0.00  2BSF=  0.01  4BSF=  0.01  BPFO= -0.00  2BPFO= -0.00  BPFI= -0.00  3BPFI= -0.01  BPFI-1= -0.00  BPFI+1= -0.01  1x=  0.06  2x=  0.01
+  16000-22000 maxz=  0.03  FTF=  0.02  FTF+BSF= -0.00  BSF= -0.01  2BSF=  0.01  4BSF=  0.01  BPFO=  0.02  2BPFO= -0.01  BPFI=  0.00  3BPFI= -0.00  BPFI-1= -0.00  BPFI+1= -0.01  1x=  0.02  2x=  0.01
+
+w1 true=N rpm=1730
+   1000- 3000 maxz=  1.44  FTF=  0.12  FTF+BSF=  0.51  BSF=  0.19  2BSF=  0.35  4BSF=  0.11  BPFO=  0.22  2BPFO= -0.20  BPFI= -0.13  3BPFI= -0.10  BPFI-1=  0.32  BPFI+1= -0.20  1x=  1.44  2x=  1.19
+   3000- 6000 maxz=  5.03  FTF= -0.19  FTF+BSF= -0.05  BSF= -0.18  2BSF= -0.12  4BSF= -0.08  BPFO=  0.05  2BPFO= -0.14  BPFI= -0.02  3BPFI=  0.22  BPFI-1= -0.23  BPFI+1= -0.14  1x= -0.20  2x=  0.02
+   6000-10000 maxz=  1.44  FTF=  0.07  FTF+BSF= -0.04  BSF= -0.05  2BSF= -0.07  4BSF= -0.06  BPFO= -0.01  2BPFO= -0.02  BPFI=  0.01  3BPFI= -0.05  BPFI-1=  0.04  BPFI+1=  0.07  1x=  0.04  2x= -0.00
+  10000-16000 maxz=  0.08  FTF=  0.00  FTF+BSF= -0.01  BSF= -0.01  2BSF= -0.01  4BSF= -0.00  BPFO= -0.00  2BPFO= -0.01  BPFI= -0.01  3BPFI= -0.00  BPFI-1= -0.01  BPFI+1= -0.01  1x=  0.07  2x=  0.03
+  16000-22000 maxz=  0.04  FTF=  0.01  FTF+BSF=  0.00  BSF=  0.01  2BSF=  0.00  4BSF= -0.01  BPFO= -0.01  2BPFO= -0.01  BPFI= -0.01  3BPFI= -0.00  BPFI-1=  0.01  BPFI+1= -0.00  1x=  0.04  2x=  0.04
+
+w2 true=N rpm=1730
+   1000- 3000 maxz=  1.51  FTF=  0.20  FTF+BSF= -0.18  BSF=  0.30  2BSF= -0.00  4BSF= -0.17  BPFO=  0.05  2BPFO=  0.16  BPFI=  0.20  3BPFI= -0.27  BPFI-1= -0.21  BPFI+1=  0.42  1x=  1.48  2x=  1.36
+   3000- 6000 maxz=  4.65  FTF=  0.12  FTF+BSF= -0.02  BSF= -0.10  2BSF=  0.13  4BSF= -0.04  BPFO= -0.03  2BPFO= -0.20  BPFI= -0.09  3BPFI=  0.21  BPFI-1=  0.03  BPFI+1= -0.28  1x=  0.14  2x=  0.11
+   6000-10000 maxz=  1.53  FTF=  0.06  FTF+BSF= -0.02  BSF= -0.04  2BSF=  0.03  4BSF= -0.04  BPFO= -0.02  2BPFO= -0.01  BPFI=  0.02  3BPFI= -0.03  BPFI-1= -0.03  BPFI+1=  0.00  1x=  0.11  2x=  0.02
+  10000-16000 maxz=  0.09  FTF= -0.00  FTF+BSF= -0.01  BSF= -0.01  2BSF= -0.01  4BSF= -0.01  BPFO= -0.00  2BPFO=  0.00  BPFI= -0.00  3BPFI= -0.00  BPFI-1= -0.01  BPFI+1= -0.00  1x=  0.04  2x=  0.04
+  16000-22000 maxz=  0.04  FTF=  0.00  FTF+BSF= -0.00  BSF= -0.01  2BSF= -0.00  4BSF= -0.01  BPFO=  0.00  2BPFO=  0.01  BPFI= -0.01  3BPFI= -0.01  BPFI-1=  0.00  BPFI+1=  0.01  1x=  0.02  2x=  0.03
+
+w3 true=N rpm=1730
+   1000- 3000 maxz=  1.31  FTF= -0.23  FTF+BSF=  0.20  BSF= -0.17  2BSF=  0.00  4BSF=  0.01  BPFO=  0.06  2BPFO= -0.06  BPFI= -0.20  3BPFI= -0.22  BPFI-1= -0.05  BPFI+1=  0.19  1x=  1.31  2x=  1.01
+   3000- 6000 maxz=  3.14  FTF=  0.11  FTF+BSF=  0.09  BSF= -0.03  2BSF=  0.14  4BSF= -0.13  BPFO= -0.01  2BPFO= -0.02  BPFI= -0.12  3BPFI=  0.27  BPFI-1= -0.08  BPFI+1=  0.18  1x= -0.11  2x=  0.55
+   6000-10000 maxz=  1.68  FTF= -0.02  FTF+BSF= -0.03  BSF=  0.02  2BSF= -0.03  4BSF= -0.04  BPFO= -0.03  2BPFO=  0.06  BPFI= -0.05  3BPFI= -0.03  BPFI-1=  0.02  BPFI+1=  0.08  1x=  0.07  2x=  0.26
+  10000-16000 maxz=  0.07  FTF= -0.00  FTF+BSF= -0.01  BSF= -0.01  2BSF= -0.01  4BSF= -0.00  BPFO= -0.01  2BPFO= -0.01  BPFI= -0.01  3BPFI= -0.01  BPFI-1= -0.01  BPFI+1= -0.01  1x=  0.05  2x=  0.04
+  16000-22000 maxz=  0.06  FTF= -0.01  FTF+BSF=  0.02  BSF=  0.01  2BSF=  0.01  4BSF= -0.01  BPFO=  0.01  2BPFO=  0.01  BPFI= -0.01  3BPFI=  0.00  BPFI-1= -0.00  BPFI+1=  0.01  1x=  0.06  2x=  0.03
+
+w4 true=N rpm=1750
+   1000- 3000 maxz=  1.07  FTF=  0.74  FTF+BSF=  0.23  BSF= -0.14  2BSF=  0.22  4BSF= -0.06  BPFO=  0.00  2BPFO=  0.15  BPFI=  0.18  3BPFI=  0.05  BPFI-1=  0.11  BPFI+1= -0.03  1x=  0.57  2x=  0.80
+   3000- 6000 maxz=  3.97  FTF=  0.04  FTF+BSF= -0.04  BSF=  0.02  2BSF= -0.02  4BSF= -0.15  BPFO=  0.07  2BPFO= -0.24  BPFI= -0.11  3BPFI= -0.16  BPFI-1= -0.03  BPFI+1= -0.18  1x= -0.10  2x=  0.49
+   6000-10000 maxz=  1.12  FTF=  0.01  FTF+BSF=  0.00  BSF= -0.00  2BSF=  0.03  4BSF= -0.04  BPFO= -0.03  2BPFO=  0.03  BPFI= -0.01  3BPFI= -0.01  BPFI-1=  0.01  BPFI+1=  0.04  1x=  0.10  2x=  0.15
+  10000-16000 maxz=  0.06  FTF=  0.00  FTF+BSF=  0.00  BSF= -0.01  2BSF= -0.00  4BSF= -0.01  BPFO=  0.01  2BPFO= -0.00  BPFI= -0.01  3BPFI= -0.00  BPFI-1= -0.00  BPFI+1=  0.01  1x=  0.06  2x=  0.05
+  16000-22000 maxz=  0.04  FTF=  0.00  FTF+BSF=  0.02  BSF=  0.01  2BSF= -0.00  4BSF=  0.00  BPFO=  0.01  2BPFO=  0.01  BPFI=  0.00  3BPFI= -0.01  BPFI-1=  0.02  BPFI+1= -0.00  1x= -0.01  2x=  0.02
+
+w5 true=N rpm=1730
+   1000- 3000 maxz=  1.28  FTF=  0.27  FTF+BSF=  0.32  BSF= -0.21  2BSF=  0.10  4BSF= -0.11  BPFO=  0.27  2BPFO=  0.17  BPFI= -0.28  3BPFI= -0.13  BPFI-1= -0.06  BPFI+1= -0.10  1x=  0.90  2x=  1.19
+   3000- 6000 maxz=  3.43  FTF= -0.22  FTF+BSF=  0.27  BSF= -0.20  2BSF= -0.08  4BSF= -0.08  BPFO= -0.14  2BPFO= -0.16  BPFI= -0.21  3BPFI=  0.32  BPFI-1=  0.24  BPFI+1= -0.24  1x=  0.51  2x= -0.05
+   6000-10000 maxz=  1.58  FTF= -0.03  FTF+BSF=  0.00  BSF= -0.06  2BSF= -0.04  4BSF= -0.03  BPFO= -0.02  2BPFO= -0.05  BPFI= -0.01  3BPFI= -0.05  BPFI-1= -0.03  BPFI+1=  0.02  1x=  0.10  2x=  0.22
+  10000-16000 maxz=  0.08  FTF= -0.01  FTF+BSF= -0.00  BSF= -0.01  2BSF=  0.01  4BSF= -0.00  BPFO= -0.00  2BPFO= -0.01  BPFI= -0.01  3BPFI= -0.00  BPFI-1= -0.01  BPFI+1=  0.00  1x=  0.04  2x=  0.05
+  16000-22000 maxz=  0.06  FTF=  0.01  FTF+BSF=  0.00  BSF= -0.00  2BSF=  0.02  4BSF= -0.00  BPFO=  0.00  2BPFO=  0.00  BPFI=  0.00  3BPFI= -0.01  BPFI-1=  0.01  BPFI+1= -0.01  1x=  0.06  2x=  0.02
+
+== candidate B templates: score = max_bands sum(w_k * z_bin_k) ==
+
+candidate v1 (2BSF,4BSF,BSF; .4,.4,.2)
+  w0(B) B-score=  1.11  ----
+  w1(N) B-score=  0.22  ----
+  w2(N) B-score=  0.02  ----
+  w3(N) B-score=  0.00  ----
+  w4(N) B-score=  0.03  ----
+  w5(N) B-score=  0.01  ----
+
+candidate A (FTF,FTF+BSF,2BSF; 1,.5,.5)
+  w0(B) B-score=  1.71  ----
+  w1(N) B-score=  0.28  ----
+  w2(N) B-score=  0.09  ----
+  w3(N) B-score=  0.11  ----
+  w4(N) B-score=  0.48  ----
+  w5(N) B-score=  0.24  ----
+
+candidate B (FTF,FTF+BSF,2BSF; 2,.5,.5)
+  w0(B) B-score=  2.03  ----
+  w1(N) B-score=  0.22  ----
+  w2(N) B-score=  0.10  ----
+  w3(N) B-score=  0.11  ----
+  w4(N) B-score=  0.57  ----
+  w5(N) B-score=  0.25  ----
+
+candidate C (FTF,FTF+BSF,2BSF,BSF; 1,.5,.5,.5)
+  w0(B) B-score=  1.64  ----
+  w1(N) B-score=  0.26  ----
+  w2(N) B-score=  0.10  ----
+  w3(N) B-score=  0.08  ----
+  w4(N) B-score=  0.36  ----
+  w5(N) B-score=  0.15  ----
+
+== max-over-bins variant (FTF, FTF+BSF, 2BSF) ==
+  w0(B) max-bin=  2.68
+  w1(N) max-bin=  0.51
+  w2(N) max-bin=  0.20
+  w3(N) max-bin=  0.20
+  w4(N) max-bin=  0.74
+  w5(N) max-bin=  0.32
+
+== IR / OR scores (v1 templates) ==
+  IR w0(B) score=  0.28
+  IR w1(N) score=  0.01
+  IR w2(N) score=  0.01
+  IR w3(N) score=  0.07
+  IR w4(N) score=  0.09
+  IR w5(N) score=  0.04
+  OR w0(B) score=  1.23
+  OR w1(N) score=  0.01
+  OR w2(N) score=  0.10
+  OR w3(N) score=  0.01
+  OR w4(N) score=  0.08
+  OR w5(N) score=  0.22

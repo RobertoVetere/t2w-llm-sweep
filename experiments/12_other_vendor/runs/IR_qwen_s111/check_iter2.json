@@ -1,0 +1,7 @@
+{
+ "task": "IR",
+ "llm": "qwen",
+ "seed": 111,
+ "iter": 2,
+ "status": "stop"
+}
