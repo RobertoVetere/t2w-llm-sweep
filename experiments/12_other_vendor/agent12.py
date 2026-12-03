@@ -66,14 +66,44 @@ def tool(name, args):
         return f"error: {e!r}"[:2000]
 
 
+def _post_stream(body):
+    """Petición en streaming (SSE): la conexión no queda en silencio mientras el modelo razona, así que ni Modal
+    redirige (303) ni se corta por inactividad. Devuelve el mismo formato que una respuesta sin streaming."""
+    data = json.dumps({**body, "stream": True, "stream_options": {"include_usage": True}}).encode()
+    hdr = {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"}
+    resp = urllib.request.urlopen(urllib.request.Request(URL, data, hdr), timeout=1800)
+    msg = {"content": "", "reasoning_content": "", "tool_calls": {}}; model = None; usage = {}; finish = None
+    for raw in resp:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        chunk = line[5:].strip()
+        if chunk == "[DONE]":
+            break
+        d = json.loads(chunk); model = d.get("model", model); usage = d.get("usage") or usage
+        for ch in d.get("choices", []):
+            finish = ch.get("finish_reason") or finish; dl = ch.get("delta", {})
+            msg["content"] += dl.get("content") or ""
+            msg["reasoning_content"] += dl.get("reasoning_content") or dl.get("reasoning") or ""
+            for tc in dl.get("tool_calls") or []:
+                t = msg["tool_calls"].setdefault(tc["index"], {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                t["id"] = tc.get("id") or t["id"]
+                f = tc.get("function") or {}
+                t["function"]["name"] += f.get("name") or ""; t["function"]["arguments"] += f.get("arguments") or ""
+    if finish is None:
+        raise ConnectionError("stream ended without finish_reason")
+    m = {"content": msg["content"], "reasoning_content": msg["reasoning_content"] or None,
+         "tool_calls": [msg["tool_calls"][i] for i in sorted(msg["tool_calls"])] or None}
+    return {"model": model, "choices": [{"message": m, "finish_reason": finish}], "usage": usage}
+
+
 def call(messages):
     body = {"model": MODEL, "messages": messages, "tools": TOOLS, "tool_choice": "auto", "max_tokens": 32768,
             "temperature": 1.0, "top_p": 0.95, "top_k": 20}
-    for attempt in range(6):
+    for attempt in range(8):
         try:
-            req = urllib.request.Request(URL, json.dumps(body).encode(), {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
-            return json.load(urllib.request.urlopen(req, timeout=1800))
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            return _post_stream(body)
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, json.JSONDecodeError) as e:
             wait = 30 * (attempt + 1); print(f"[agent] error {e!r}; retry in {wait}s", flush=True); time.sleep(wait)
     raise RuntimeError("server unreachable")
 

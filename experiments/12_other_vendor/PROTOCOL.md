@@ -63,3 +63,11 @@ IR 111 (iteraciones 1 y 2), IR 112 e IR 114 (iteración 1). Cortados: IR 113, IR
 borró todo lo que habían escrito y se repiten desde cero con los mismos casos y el mismo prompt. El servidor pasa a 24 h.
 Los cortes de conexión (petición sin respuesta) se reintentan con la misma conversación: la respuesta cortada nunca
 llega al agente.
+
+## Incidencia de transporte (3 dic 2026, no cambia ninguna red terminada)
+Con varias generaciones largas a la vez, Modal no devolvía algunas respuestas en la misma conexión: redirigía (HTTP 303)
+o cortaba la conexión. El agente lo trataba como error y repetía la petición desde cero, y tras 6 intentos se habría
+caído. Se pasa a pedir las respuestas en streaming (la conexión no queda en silencio mientras el modelo razona) y se
+sigue reintentando con la misma conversación. Solo cambia el transporte: lo que ve el agente es lo mismo. Se paró la
+tanda y los agentes sin terminar (IR 115, OR 131-133, B 101-105) se repiten desde cero con los mismos casos. Se conservan
+los terminados: IR 111 (iteraciones 1 y 2), IR 112-114, OR 134 y OR 135 (iteración 1).
