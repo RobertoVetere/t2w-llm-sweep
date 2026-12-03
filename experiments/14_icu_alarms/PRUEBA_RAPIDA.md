@@ -24,3 +24,21 @@ Opus, semilla 501, una iteración. Evaluado en las 730 alarmas de la reserva de 
 - **Pero el arreglo generaliza mal y es peligroso:** pierde una de cada diez TV verdaderas. Es el error que más importa en
   este dominio.
 - No se ha tocado la prueba T1 (partición oficial de VTaC) ni el Holter.
+
+## Parte B v2, prueba rápida: el error es una TV verdadera no confirmada. NO cumple el criterio
+Opus, semilla 511, una iteración. 733 alarmas de la reserva de pacientes que no están en los casos.
+
+| | TV confirmadas | Falsas suprimidas | Exactitud equilibrada |
+|---|---|---|---|
+| v1 | 60,4 % | 82,9 % | 0,717 |
+| Arreglo (iter1) | 60,4 % | 82,6 % | 0,715 |
+
+- Criterio: sensibilidad +5 puntos o más. Se queda en +0,0, así que no se lanza el resto.
+- **El diagnóstico del agente es correcto, pero el arreglo es demasiado estrecho.** La TV perdida tenía un pulso normal en la
+  presión y en la pletismografía (una racha corta) y el veto del pulso la tumbaba. El agente desactiva el veto solo si
+  las dos derivaciones muestran la misma TV limpia. Arregla su caso sin romper nada, pero casi ninguna otra TV perdida
+  cumple esa condición.
+- **Lectura de las dos pruebas rápidas del exp. 14:** en este dominio, un solo caso no representa la población de errores.
+  - Las TV perdidas y las falsas alarmas tienen causas muy variadas.
+  - En las máquinas, en cambio, una sola avería tiene una física que explica todas sus apariciones.
+  - Con un caso, el LLM o arregla demasiado (prueba 1: pierde TV verdaderas) o demasiado poco (prueba 2: no cambia nada).
