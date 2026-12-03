@@ -71,3 +71,9 @@ ventanas de este experimento.
 ## Prueba rápida
 Tarea OR, Opus, semilla 601, una iteración, evaluada **solo en T1**. Criterio para seguir: acierto en OR ≥ 33 % y falsa
 alarma en sanos ≤ 20 %, sin calibrar. Si no, se para y se documenta.
+
+## Incidencias
+1. **Límite de uso (3 dic 2026, ~22:50).** El límite de 5 horas de la cuenta cortó a la vez los 14 agentes de Opus de la
+   primera iteración. Habían dejado un `iter1.py` a medias y ningún `REASONING_iter1.md`. Se hace lo mismo que en el
+   exp. 11: lo que dejaron se guarda en `runs/_interrumpidos/` (no se evalúa), se vacían esos sandboxes y se relanzan con
+   el mismo prompt. Los 5 de Sonnet terminaron antes del corte y se conservan.
