@@ -59,3 +59,13 @@ Diferencia LLM - rival, IC 95 % por remuestreo pareado de sorteos:
   de la red con la resolución de la ventana.
 - Para la barra rota usaron caminos distintos: suelo de ruido local, puerta estadística según las celdas buscadas,
   quitar la exigencia de la banda superior por la inercia del alternador, o demodulación.
+
+## De dónde sale la ganancia
+- Tres arreglos de Sonnet (semillas 403, 404 y 405) dan exactamente lo mismo: 0,77, con 54 % de barra rota y 0 % de falsa
+  alarma. El de la semilla 403 solo tocó la excentricidad, y el de la 405 no logró separar su caso de barra rota.
+- Así que **la mayor parte de la ganancia viene de arreglar la falsa alarma de excentricidad**: el detector de barra rota de
+  v1 ya acertaba en la mitad de las ventanas, pero quedaba tapado.
+- Los arreglos que además cambiaron la barra rota llegan más lejos: Opus semilla 405 da 0,91 y Sonnet semilla 402, 0,88.
+- Lo que hace el LLM con un solo error es **diagnosticar por qué falla la red** (el armónico 2f leído como excentricidad)
+  y corregir esa causa sin tocar lo demás. Ninguno de los rivales lo consigue: el gradiente y la CNN no tienen dónde
+  encontrar esa causa en 6 casos.
