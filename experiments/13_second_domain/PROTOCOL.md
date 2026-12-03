@@ -117,3 +117,15 @@ física de libro sola?) y con el gradiente en su mejor configuración.
 4. Los cargadores de LIMAN-C y WEG se prueban solo con formas, huecos y recuentos (`test_loaders13.py`, que no calcula
    espectros ni puntuaciones). Los valores de T2 y T3 se tocan por primera vez en la evaluación completa.
 El resultado de la prueba rápida se incluye en los resultados.
+
+## Incidencias y prueba rápida (3 dic 2026; nada de LIMAN-C ni WEG se ha tocado)
+1. **Nota técnica en el prompt de v1.** Al prompt de `PROMPT_v1.md` se le añadió una línea final sobre la sangría de las
+   marcas `# >>> BRB` / `# <<< BRB` (para poder borrar el bloque de forma mecánica) y sobre las librerías disponibles.
+   No cambia la tarea.
+2. **v1, primer intento: rechazado por la comprobación preregistrada.** Falsa alarma en el 92 % de las ventanas sanas
+   de 2000 rpm (22 de 24 sanas como barra rota). Se repitió una vez con otro agente y el mismo prompt, como dice el
+   protocolo. El segundo intento pasa: 0 % de falsa alarma, barra rota 24/24, VU 24/24, SE 27/48 en 2000 rpm. Ese es el
+   `current_v1.py` desplegado. Los dos intentos están en `runs/`.
+3. **Aislamiento.** Antes de lanzar el agente de arreglo, el sandbox de v1 (que contiene el detector de barra rota) se
+   sacó de /tmp/wsp13, para que no estuviera al lado.
+4. **Prueba rápida (Opus, semilla 201, una iteración): NO cumple el criterio y no se lanza el resto.** Ver `PRUEBA_RAPIDA.md`.
