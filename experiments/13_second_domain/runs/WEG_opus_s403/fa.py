@@ -1,6 +1,6 @@
 import numpy as np, torch, importlib
 FS=3200; rng=np.random.default_rng(1)
-nets={m:importlib.import_module(m) for m in ['t2w_base','iter1']}
+nets={m:importlib.import_module(m) for m in ['iter1','iter2']}
 for f,P,N,C in [(60,1,3200,1),(50,2,3200,1),(50,2,12800,3),(60,3,6400,1),(50,1,12800,3)]:
   t=np.arange(N)/FS; s=0.04; cnt={m:np.zeros(4,int) for m in nets}
   for r in range(40):

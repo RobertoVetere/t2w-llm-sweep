@@ -1,0 +1,6 @@
+{
+ "llm": "opus",
+ "seed": 401,
+ "iter": 2,
+ "status": "stop"
+}
