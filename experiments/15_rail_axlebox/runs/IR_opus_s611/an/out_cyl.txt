@@ -1,0 +1,4 @@
+cyl 200 N1.0:N(0.0) N0.4:N(0.0) IR1.0:IR(1.2) IR0.4:N(0.0) B1.0:B(0.7) B0.4:N(0.0) OR1.0:OR(1.8) OR0.4:OR(0.6) | real healthy FA 0 max fault logit 0.72
+cyl 500 N1.0:N(0.0) N0.4:N(0.0) IR1.0:IR(1.9) IR0.4:IR(0.5) B1.0:OR(1.0) B0.4:B(0.1) OR1.0:OR(2.5) OR0.4:OR(1.4) | real healthy FA 0 max fault logit 0.63
+cyl 1000 N1.0:N(0.0) N0.4:N(0.0) IR1.0:IR(2.1) IR0.4:IR(1.0) B1.0:B(1.4) B0.4:B(0.3) OR1.0:OR(2.9) OR0.4:OR(1.9) | real healthy FA 0 max fault logit 0.60
+cyl 2000 N1.0:N(0.0) N0.4:N(0.0) IR1.0:IR(1.6) IR0.4:IR(1.0) B1.0:OR(1.8) B0.4:B(0.6) OR1.0:OR(3.3) OR0.4:OR(2.2) | real healthy FA 0 max fault logit 0.57

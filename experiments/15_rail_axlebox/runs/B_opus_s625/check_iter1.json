@@ -1,0 +1,8 @@
+{
+ "task": "B",
+ "llm": "opus",
+ "seed": 625,
+ "iter": 1,
+ "acc_cases": 1.0,
+ "status": "accepted"
+}

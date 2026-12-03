@@ -1,0 +1,8 @@
+{
+ "task": "B",
+ "llm": "sonnet",
+ "seed": 621,
+ "iter": 1,
+ "acc_cases": 1.0,
+ "status": "accepted"
+}
