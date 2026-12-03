@@ -1,6 +1,6 @@
 # Experimento 13 (plan, aún no preregistrado): un segundo dominio, la corriente del motor
 
-Estado: **plan de trabajo, 3 dic 2026.** No se ha evaluado nada y de los conjuntos limpios solo se han leído sus páginas
+Estado: **plan de trabajo, 3 dic 2026. El protocolo preregistrado está en `PROTOCOL.md`** (con `PROMPT_v1.md` y `PROMPT.md`). No se ha evaluado nada y de los conjuntos limpios solo se han leído sus páginas
 de descripción. El protocolo con hipótesis se escribirá y se subirá aparte, antes de ejecutar.
 
 ## Por qué
