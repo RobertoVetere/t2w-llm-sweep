@@ -1,0 +1,24 @@
+# Failure report: network `v1` on the 6 cases
+
+Balanced accuracy on these cases (classes present: Healthy, BRB): 0.00
+
+## Confusion matrix (rows = true, columns = predicted)
+
+| | Healthy | BRB | VU | SE |
+|---|---|---|---|---|
+| Healthy | 0 | 0 | 0 | 5 |
+| BRB | 0 | 0 | 0 | 1 |
+
+## Per case (logits in the order Healthy, BRB, VU, SE; the 10 highest spectral peaks of phase A below 3·f1)
+
+- case 0: true BRB, load setting 50 %, predicted SE, logits [0.00, -0.21, -100.00, 2.99], fundamental f1 = 60.00 Hz. Peaks: 35.00 Hz (0.583·f1, -29.5 dB), 49.75 Hz (0.829·f1, -36.1 dB), 55.62 Hz (0.927·f1, -33.8 dB), 57.62 Hz (0.960·f1, -29.6 dB), 60.00 Hz (1.000·f1, 0.0 dB), 62.38 Hz (1.040·f1, -35.6 dB), 63.38 Hz (1.056·f1, -32.9 dB), 85.00 Hz (1.417·f1, -33.7 dB), 120.00 Hz (2.000·f1, -15.0 dB), 135.88 Hz (2.265·f1, -37.0 dB)
+
+- case 1: true Healthy, load setting 75 %, predicted SE, logits [0.00, -0.54, -100.00, 2.53], fundamental f1 = 60.00 Hz. Peaks: 35.88 Hz (0.598·f1, -36.6 dB), 48.25 Hz (0.804·f1, -40.2 dB), 56.50 Hz (0.942·f1, -37.1 dB), 57.62 Hz (0.960·f1, -33.1 dB), 60.00 Hz (1.000·f1, 0.0 dB), 62.38 Hz (1.040·f1, -32.3 dB), 83.50 Hz (1.392·f1, -40.5 dB), 119.88 Hz (1.998·f1, -21.9 dB), 122.12 Hz (2.035·f1, -37.9 dB), 179.75 Hz (2.996·f1, -34.9 dB)
+
+- case 2: true Healthy, load setting 50 %, predicted SE, logits [0.00, -0.84, -100.00, 2.51], fundamental f1 = 60.00 Hz. Peaks: 26.12 Hz (0.435·f1, -38.2 dB), 35.25 Hz (0.588·f1, -35.7 dB), 57.62 Hz (0.960·f1, -29.7 dB), 60.00 Hz (1.000·f1, 0.0 dB), 62.38 Hz (1.040·f1, -31.2 dB), 84.75 Hz (1.413·f1, -34.1 dB), 120.00 Hz (2.000·f1, -19.2 dB), 139.12 Hz (2.319·f1, -36.4 dB), 162.38 Hz (2.706·f1, -37.1 dB), 172.25 Hz (2.871·f1, -37.0 dB)
+
+- case 3: true Healthy, load setting 50 %, predicted SE, logits [0.00, -1.57, -100.00, 2.80], fundamental f1 = 60.00 Hz. Peaks: 35.25 Hz (0.588·f1, -31.2 dB), 57.62 Hz (0.960·f1, -30.5 dB), 60.00 Hz (1.000·f1, 0.0 dB), 62.38 Hz (1.040·f1, -31.2 dB), 84.50 Hz (1.408·f1, -37.8 dB), 120.00 Hz (2.000·f1, -18.8 dB), 134.25 Hz (2.237·f1, -37.0 dB), 135.75 Hz (2.263·f1, -38.3 dB), 146.75 Hz (2.446·f1, -38.4 dB), 179.88 Hz (2.998·f1, -35.4 dB)
+
+- case 4: true Healthy, load setting 50 %, predicted SE, logits [0.00, -1.35, -100.00, 2.83], fundamental f1 = 60.00 Hz. Peaks: 35.12 Hz (0.585·f1, -31.2 dB), 56.50 Hz (0.942·f1, -39.6 dB), 57.62 Hz (0.960·f1, -31.5 dB), 60.00 Hz (1.000·f1, 0.0 dB), 62.38 Hz (1.040·f1, -34.0 dB), 63.38 Hz (1.056·f1, -36.5 dB), 84.88 Hz (1.415·f1, -35.2 dB), 120.00 Hz (2.000·f1, -20.0 dB), 126.88 Hz (2.115·f1, -37.6 dB), 179.88 Hz (2.998·f1, -33.8 dB)
+
+- case 5: true Healthy, load setting 75 %, predicted SE, logits [0.00, 0.02, -100.00, 2.39], fundamental f1 = 60.00 Hz. Peaks: 45.75 Hz (0.762·f1, -38.9 dB), 52.75 Hz (0.879·f1, -38.0 dB), 56.62 Hz (0.944·f1, -38.2 dB), 57.62 Hz (0.960·f1, -32.6 dB), 60.00 Hz (1.000·f1, 0.0 dB), 62.38 Hz (1.040·f1, -29.3 dB), 64.25 Hz (1.071·f1, -38.2 dB), 73.62 Hz (1.227·f1, -37.8 dB), 84.75 Hz (1.413·f1, -38.4 dB), 120.00 Hz (2.000·f1, -22.3 dB)

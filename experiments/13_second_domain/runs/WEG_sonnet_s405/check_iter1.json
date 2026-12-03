@@ -1,0 +1,7 @@
+{
+ "llm": "sonnet",
+ "seed": 405,
+ "iter": 1,
+ "acc_cases": 0.5,
+ "status": "accepted"
+}
