@@ -58,12 +58,16 @@ def check_v1():
 
 
 # ---------------------------------------------------------------- parte B
-def sb(llm, seed): return os.path.join(RUNS, f"ICU_{llm}_s{seed}")
+MODE = os.environ.get("T2W_MODE", "miss")                             # v2: el error es una TV verdadera no confirmada
+
+
+def sb(llm, seed): return os.path.join(RUNS, f"ICU{'M' if MODE == 'miss' else ''}_{llm}_s{seed}")
 
 
 def case_idx(seed):
     v = D.vtac(); dev = np.where(v["split"] == "train")[0]; p = run(load_module(V1).Net, v["X"][dev]).argmax(1); y = v["y"][dev]
-    rng = np.random.default_rng(seed); err = rng.choice(dev[(y == 0) & (p == 1)]); r0 = v["rec"][err]
+    rng = np.random.default_rng(seed)
+    err = rng.choice(dev[(y == 1) & (p == 0)] if MODE == "miss" else dev[(y == 0) & (p == 1)]); r0 = v["rec"][err]
     okT = dev[(y == 1) & (p == 1) & (v["rec"][dev] != r0)]; okF = dev[(y == 0) & (p == 0) & (v["rec"][dev] != r0)]
     tt = rng.choice(okT, min(2, len(okT)), replace=False); ff = rng.choice(okF, 5 - len(tt), replace=False)
     return np.r_[err, tt, ff]
@@ -90,7 +94,8 @@ def prepare(llm, seed):
 
 
 def prompt(llm, seed, it):
-    ct = ("A new error has arrived: case 0 is a VT alarm that the experts labelled FALSE, but the network confirmed it as a "
+    ct = ("A new error has arrived: case 0 is a VT alarm that the experts labelled TRUE, but the network did not confirm it. "
+          "With" if MODE == "miss" else "A new error has arrived: case 0 is a VT alarm that the experts labelled FALSE, but the network confirmed it as a "
           "true VT. With it come 5 alarms from other patients that the network already gets right (true VTs and false "
           "alarms). They are in `cases.npz` (arrays `X` (6, 4, 4000) float32 = the 16 s before each alarm at 250 Hz, "
           "channels as above, and `y` (6,): 0 = false alarm, 1 = true VT).")
