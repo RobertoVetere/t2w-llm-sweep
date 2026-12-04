@@ -77,3 +77,11 @@ alarma en sanos ≤ 20 %, sin calibrar. Si no, se para y se documenta.
    primera iteración. Habían dejado un `iter1.py` a medias y ningún `REASONING_iter1.md`. Se hace lo mismo que en el
    exp. 11: lo que dejaron se guarda en `runs/_interrumpidos/` (no se evalúa), se vacían esos sandboxes y se relanzan con
    el mismo prompt. Los 5 de Sonnet terminaron antes del corte y se conservan.
+2. **Prompt de la segunda iteración.** Para no repetir 20 veces el texto en la llamada, el prompt fijo de la iteración 2
+   (el mismo `PROMPT.md`, generado por `harness15.py prompt ... 2`) se dejó en cada sandbox como `TASK_iter2.md`. Al
+   agente se le dijo que lo leyera y lo siguiera. El contenido es idéntico.
+3. **Segundo corte por límite de uso (4 dic 2026, ~00:30).** Cortó a la vez los 15 agentes de Opus de la iteración 2. Lo
+   que dejaron (posterior a su `REASONING_iter1.md`) se guarda en `runs/_interrumpidos_iter2/` y se borra del sandbox.
+   Se relanzan cuando se reinicie el límite. Los 5 de Sonnet terminaron: 2 escribieron `iter2.py` y 3 escribieron STOP.
+   Mientras tanto se hace una **evaluación provisional** con la última iteración aceptada de cada sandbox, marcada como
+   tal. No cambia nada de lo que ven los agentes.
