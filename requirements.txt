@@ -1,0 +1,14 @@
+# Python 3.13. Versions with which experiments 10-12 were re-evaluated in this repository (December 2026).
+# CPU is enough for every evaluation; no GPU is needed.
+numpy==2.5.3
+scipy==1.18.1
+torch==2.15.0          # CPU build: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pandas==3.0.5
+scikit-learn==1.9.1
+matplotlib==3.11.2
+wfdb==6.2.0            # experiment 14 (PhysioNet records)
+py7zr==1.1.4           # scripts/get_data.sh (MCC5-THU archive)
+
+# Only for experiment 03 (open LLMs writing the network, run in GitHub Actions):
+# huggingface_hub
+# llama-cpp-python
