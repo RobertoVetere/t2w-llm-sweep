@@ -22,3 +22,8 @@ las 35 a la vez); se declara.
 - **S2.** Gemma 4 E4B: A − B > 0.
 - **S3.** Qwen3-4B: A − B > 0.
 Las casillas que el modelo no devuelve bien valen 0,5 y se cuentan. Se publica todo.
+
+## Desviación (antes de calcular ninguna puntuación)
+En la primera llamada, Qwen3.8-27B devolvió el JSON con nombres de máquina propios ("T3_hs_aalen" en vez de
+"T3_aalen_6314"), y el analizador dejó esas casillas en 0,5. Se cambia el analizador para reconocer cada máquina por
+su prefijo "T1"…"T6" y se vuelven a leer las respuestas ya guardadas (`predict_21.py reparse`), sin nuevas llamadas.

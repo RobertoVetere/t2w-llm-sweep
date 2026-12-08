@@ -58,6 +58,8 @@ def parse(text):
         d = json.loads(m.group(0)) if m else {}
     except json.JSONDecodeError:
         d = {}
+    # machine keys are matched by their "T<n>" prefix (models rename them, e.g. "T3_hs_aalen")
+    d = {next((m for m in MACHINES if str(k).upper().startswith(m[:2])), k): v for k, v in d.items()} if isinstance(d, dict) else {}
     out, bad = {}, 0
     for mch in MACHINES:
         out[mch] = {}
@@ -83,5 +85,15 @@ def main():
     print("done", tag, cond, "unparsed cells:", bad_total)
 
 
+def reparse(tag, cond):
+    """Rebuilds predictions_<tag>_<cond>.json from the saved raw answers (no new calls)."""
+    log = json.load(open(os.path.join(HERE, f"raw_{tag}_{cond}.json"))); preds, bad_total = {}, 0
+    for nid, r in log.items():
+        preds[nid], bad = parse(r["raw"]); r["unparsed_cells"] = bad; bad_total += bad
+    json.dump(preds, open(os.path.join(HERE, f"predictions_{tag}_{cond}.json"), "w"), indent=1)
+    json.dump(log, open(os.path.join(HERE, f"raw_{tag}_{cond}.json"), "w"), indent=1)
+    print("reparsed", tag, cond, "unparsed cells:", bad_total)
+
+
 if __name__ == "__main__":
-    main()
+    reparse(*sys.argv[2:4]) if sys.argv[1] == "reparse" else main()
