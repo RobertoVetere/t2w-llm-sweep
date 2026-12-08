@@ -1,0 +1,7 @@
+# Rationale
+- Every net is the same v1 envelope-spectrum template net (fixed z threshold TAU=3 on bearing-order lines), patched on a single fault window for the missing class (IR, OR or B). So differences between nets are small; machine effects dominate.
+- Machine prior: T1 (development rig) easiest; T2 similar but with assumed geometry and LDV; T3/T4/T6 hardest (large bearing and gearbox, roller geometry, low speeds with orders falling outside the 5-600 Hz grid, low sampling rates cutting the filter bands); T5 intermediate. Miss and false-alarm probabilities rise accordingly, only partly offset by healthy-threshold calibration.
+- Ball faults are intrinsically poorly detected by line templates (slip), so miss_B is high everywhere, and lower for the nets that added impulsiveness (kurtosis: 12, 29; spectral concentration: 19) or cage-frequency (FTF: 02, 16) evidence. Those same nets are given higher false alarms and races_as_ball (impulsive race faults and gearbox noise read as ball), and 19 (absolute spectral shape) the worst false alarms.
+- Class actually tuned in iteration 1 gets lower miss; the base v1 template for the other classes (diluted multi-harmonic means) gets slightly higher.
+- Sensitivity adjustments: single-fundamental detectors (01, 04, 09, 33) and the lowered threshold z>2 (25) detect more but 25 false-alarms more; shaft-line/sideband evidence (10, 22, 28, 30) raises sensitivity, false alarms and ball_as_races; shaft masking (15) and the two-band rule (31) lose sensitivity.
+- Numbers are heuristic priors, not fitted to any results.
