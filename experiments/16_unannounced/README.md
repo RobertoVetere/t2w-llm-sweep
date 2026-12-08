@@ -9,4 +9,7 @@ the ablation the reviewer asked for: the same workshop report **without** the fa
 [PROTOCOL.md](PROTOCOL.md) (preregistration, in Spanish) · [make_silent.py](make_silent.py) · [silent_v0.py](silent_v0.py) ·
 [harness16.py](harness16.py) · [PROMPT.md](PROMPT.md)
 
-**Status:** protocol frozen on 7 Dec 2026; no agent launched yet.
+**Result (8 Dec 2026, 20 agents):** all 20 agents found on their own that the race detectors were missing, and the repair
+matches experiment 11 (CWRU 65.3, new machines 67.2), beats every rival in 10/10 draws and beats the full original
+network (+5.9 / +17.7). Without the faulty window (C0) the agent does almost as well (62.2 / 61.7): what drives the
+repair is knowing *which* fault was missed, not the example. Details: [RESULTADOS.md](RESULTADOS.md) (Spanish).
